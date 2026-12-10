@@ -1,0 +1,10 @@
+# Артефакты сборки и локальные файлы: в репозиторий не попадают.
+build/
+.gradle/
+.idea/
+*.iml
+out/
+*.log
+*.db
+.DS_Store
+local.properties

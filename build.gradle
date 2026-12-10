@@ -1,0 +1,231 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'ru.securevault'
+version = '1.0.0'
+description = 'EnderChest - Minecraft-inspired password manager (JavaFX + SQLite)'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+javafx {
+    version = '21.0.5'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+// Дополнительные платформы JavaFX включаются только по запросу:
+//   gradlew.bat dist -PallPlatforms=true
+// По умолчанию в lib/ попадают библиотеки текущей платформы, иначе JVM может
+// загрузить native-код чужой операционной системы.
+def javafxVersion = '21.0.5'
+def extraPlatforms = ['linux', 'mac', 'mac-aarch64']
+def javafxModules = ['javafx-base', 'javafx-graphics', 'javafx-controls', 'javafx-fxml']
+def withAllPlatforms = project.hasProperty('allPlatforms')
+        && project.property('allPlatforms').toString() == 'true'
+
+dependencies {
+    implementation 'org.xerial:sqlite-jdbc:3.46.1.3'
+    implementation 'org.apache.logging.log4j:log4j-api:2.24.3'
+    implementation 'org.apache.logging.log4j:log4j-core:2.24.3'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+extraPlatforms.each { platform ->
+    def configurationName = 'javafx' + platform.split('-').collect { it.capitalize() }.join('')
+    configurations.create(configurationName) {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+    if (withAllPlatforms) {
+        javafxModules.each { module ->
+            dependencies.add(configurationName, "org.openjfx:${module}:${javafxVersion}:${platform}")
+        }
+    }
+}
+
+application {
+    mainClass = 'ru.securevault.Main'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation' << '-Xlint:unchecked'
+}
+
+tasks.withType(JavaExec).configureEach {
+    systemProperty 'file.encoding', 'UTF-8'
+}
+
+// ---------------------------------------------------------------------------
+// Тесты
+// ---------------------------------------------------------------------------
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'file.encoding', 'UTF-8'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = false
+    }
+}
+
+// ---------------------------------------------------------------------------
+// JavaDoc
+//
+// Штатная задача javadoc передаёт список файлов через @argfile, а JDK 21 читает
+// такой файл только в UTF-8. На пути с кириллицей (а он типичен для Windows)
+// Gradle пишет argfile в системной кодировке, и javadoc падает с ошибкой
+// "cannot read, Input length = 1". Поэтому HTML-документация генерируется
+// отдельной задачей javadocHtml: она вызывает javadoc с относительными путями
+// (-sourcepath/-subpackages), и argfile не нужен вовсе.
+// ---------------------------------------------------------------------------
+tasks.named('javadoc') {
+    enabled = false
+    description = 'Отключена: используйте javadocHtml (корректно работает с путями, содержащими кириллицу).'
+    dependsOn tasks.named('javadocHtml')
+}
+
+tasks.register('javadocHtml', Exec) {
+    group = 'documentation'
+    description = 'Генерирует JavaDoc HTML в build/docs/javadoc (включая приватные методы).'
+    dependsOn tasks.named('classes'), tasks.named('copyRuntimeLibs')
+    workingDir = projectDir
+    def outputDir = layout.buildDirectory.dir('docs/javadoc').get().asFile
+    doFirst {
+        delete outputDir
+        def jars = fileTree(layout.buildDirectory.dir('libs/lib')) { include '*.jar' }
+                .files.collect { 'build/libs/lib/' + it.name }
+        def classpath = (['build/classes/java/main'] + jars).join(File.pathSeparator)
+        commandLine(['javadoc',
+                    '-encoding', 'UTF-8',
+                    '-docencoding', 'UTF-8',
+                    '-charset', 'UTF-8',
+                    '-private',
+                    '-Xdoclint:all,-missing',
+                    '-quiet',
+                    '-locale', 'ru_RU',
+                    '-windowtitle', 'EnderChest 1.0.0 — API',
+                    '-doctitle', 'EnderChest 1.0.0 — документация API',
+                    '-d', 'build/docs/javadoc',
+                    '-sourcepath', 'src/main/java',
+                    '-subpackages', 'ru.securevault',
+                    '-classpath', classpath])
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Запускаемый JAR.
+// JavaFX поставляется отдельными платформенными JAR-файлами, поэтому рядом
+// с JAR кладётся каталог lib/ с полным набором runtime-зависимостей.
+// ---------------------------------------------------------------------------
+tasks.register('copyRuntimeLibs', Copy) {
+    group = 'distribution'
+    description = 'Копирует runtime-зависимости в build/libs/lib.'
+    from configurations.runtimeClasspath
+    into layout.buildDirectory.dir('libs/lib')
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'EnderChest'
+    // Манифест описывает Class-Path на каталог lib/, поэтому JAR запускается
+    // командой java -jar без явного указания classpath.
+    doFirst {
+        def libraryEntries = configurations.runtimeClasspath.files
+                .collect { 'lib/' + it.name }
+                .sort()
+                .join(' ')
+        manifest.attributes(
+                'Main-Class': 'ru.securevault.Main',
+                'Implementation-Title': 'EnderChest',
+                'Implementation-Version': project.version,
+                'Class-Path': libraryEntries
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Готовый к сдаче каталог: JAR, lib/ со всеми зависимостями, скрипты запуска
+// для Windows и Linux/macOS, короткий README.txt. Дополнительно собирается
+// zip-архив с тем же содержимым.
+// ---------------------------------------------------------------------------
+tasks.register('dist') {
+    group = 'distribution'
+    description = 'Собирает build/dist/EnderChest (JAR, lib/, скрипты запуска) и zip-архив.'
+    dependsOn tasks.named('jar'), tasks.named('copyRuntimeLibs')
+
+    def distRootDir = layout.buildDirectory.dir('dist')
+    def distDir = layout.buildDirectory.dir('dist/EnderChest')
+    def archiveName = "EnderChest-${project.version}.zip"
+    def jarName = "EnderChest-${project.version}.jar"
+
+    doLast {
+        File distRoot = distRootDir.get().asFile
+        File target = distDir.get().asFile
+        delete target
+        target.mkdirs()
+
+        copy {
+            from tasks.jar.archiveFile
+            into target
+        }
+        copy {
+            from layout.buildDirectory.dir('libs/lib')
+            into new File(target, 'lib')
+        }
+        extraPlatforms.each { platform ->
+            def configurationName = 'javafx' + platform.split('-').collect { it.capitalize() }.join('')
+            if (withAllPlatforms) {
+                copy {
+                    from configurations.getByName(configurationName)
+                    into new File(target, 'lib-' + platform)
+                }
+            }
+        }
+
+        new File(target, 'EnderChest.bat').setText("""@echo off
+rem Запуск EnderChest из этой папки: рядом лежат JAR и lib/ с зависимостями.
+setlocal
+cd /d "%~dp0"
+java -jar "${jarName}" %*
+""", 'UTF-8')
+
+        new File(target, 'EnderChest.sh').setText("""#!/bin/sh
+# Запуск EnderChest из этой папки: рядом лежат JAR и lib/ с зависимостями.
+cd "\$(dirname "\$0")" || exit 1
+exec java -jar "${jarName}" "\$@"
+""", 'UTF-8')
+
+        new File(target, 'README.txt').setText("""EnderChest 1.0.0 — локальный менеджер паролей.
+Запускайте из этой папки: EnderChest.bat (Windows) или ./EnderChest.sh (Linux/macOS),
+либо вручную: java -jar ${jarName}
+Каталог lib/ содержит библиотеки JavaFX и SQLite — без него JAR не запустится.
+""", 'UTF-8')
+
+        File archive = new File(distRoot, archiveName)
+        delete archive
+        ant.zip(destfile: archive) {
+            fileset(dir: distRoot) {
+                include(name: 'EnderChest/**')
+            }
+        }
+        logger.lifecycle("Дистрибутив готов: {} (и {})", target, archive)
+    }
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('dist'), tasks.named('javadocHtml')
+}
