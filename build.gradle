@@ -23,15 +23,29 @@ javafx {
     modules = ['javafx.controls', 'javafx.fxml']
 }
 
-// Дополнительные платформы JavaFX включаются только по запросу:
-//   gradlew.bat dist -PallPlatforms=true
-// По умолчанию в lib/ попадают библиотеки текущей платформы, иначе JVM может
-// загрузить native-код чужой операционной системы.
+// JavaFX поставляется отдельными JAR-файлами под каждую платформу. Дистрибутив
+// собирается универсальным: наборы для Windows, Linux, macOS (Intel) и macOS
+// (Apple Silicon) лежат в разных каталогах lib-<платформа>, а сценарии запуска
+// выбирают нужный каталог по операционной системе.
 def javafxVersion = '21.0.5'
-def extraPlatforms = ['linux', 'mac', 'mac-aarch64']
 def javafxModules = ['javafx-base', 'javafx-graphics', 'javafx-controls', 'javafx-fxml']
-def withAllPlatforms = project.hasProperty('allPlatforms')
-        && project.property('allPlatforms').toString() == 'true'
+def javafxPlatforms = ['win', 'linux', 'mac', 'mac-aarch64']
+def javafxConfiguration = { String platform ->
+    'javafx' + platform.split('-').collect { it.capitalize() }.join('')
+}
+// Платформа, на которой идёт сборка: её библиотеки попадают в Class-Path
+// манифеста, чтобы JAR запускался командой java -jar и на этой машине.
+def buildPlatform = {
+    def os = System.getProperty('os.name').toLowerCase()
+    def arch = System.getProperty('os.arch').toLowerCase()
+    if (os.contains('win')) {
+        return 'win'
+    }
+    if (os.contains('mac')) {
+        return arch.contains('aarch64') ? 'mac-aarch64' : 'mac'
+    }
+    return 'linux'
+}()
 
 dependencies {
     implementation 'org.xerial:sqlite-jdbc:3.46.1.3'
@@ -43,17 +57,14 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-extraPlatforms.each { platform ->
-    def configurationName = 'javafx' + platform.split('-').collect { it.capitalize() }.join('')
-    configurations.create(configurationName) {
-        canBeConsumed = false
-        canBeResolved = true
-        transitive = false
-    }
-    if (withAllPlatforms) {
-        javafxModules.each { module ->
-            dependencies.add(configurationName, "org.openjfx:${module}:${javafxVersion}:${platform}")
-        }
+javafxPlatforms.each { platform ->
+    def configurationName = javafxConfiguration(platform)
+    def javafxDependencyConfiguration = configurations.maybeCreate(configurationName)
+    javafxDependencyConfiguration.canBeConsumed = false
+    javafxDependencyConfiguration.canBeResolved = true
+    javafxDependencyConfiguration.transitive = false
+    javafxModules.each { module ->
+        dependencies.add(configurationName, "org.openjfx:${module}:${javafxVersion}:${platform}")
     }
 }
 
@@ -139,13 +150,27 @@ tasks.register('copyRuntimeLibs', Copy) {
     into layout.buildDirectory.dir('libs/lib')
 }
 
+// Рядом с каталогом lib/ создаётся lib-<платформа> с библиотеками JavaFX той
+// платформы, для которой собран JAR: на них ссылается Class-Path манифеста.
+tasks.register('copyPlatformLibs', Copy) {
+    group = 'distribution'
+    description = 'Копирует JavaFX текущей платформы в build/libs/lib-<платформа>.'
+    from configurations.runtimeClasspath
+    include 'javafx-*.jar'
+    into layout.buildDirectory.dir("libs/lib-${buildPlatform}")
+}
+
 tasks.named('jar') {
     archiveBaseName = 'EnderChest'
+    dependsOn tasks.named('copyPlatformLibs')
     // Манифест описывает Class-Path на каталог lib/, поэтому JAR запускается
     // командой java -jar без явного указания classpath.
     doFirst {
         def libraryEntries = configurations.runtimeClasspath.files
-                .collect { 'lib/' + it.name }
+                .collect { dependency ->
+                    def directory = dependency.name.startsWith('javafx-') ? "lib-${buildPlatform}" : 'lib'
+                    directory + '/' + dependency.name
+                }
                 .sort()
                 .join(' ')
         manifest.attributes(
@@ -158,9 +183,9 @@ tasks.named('jar') {
 }
 
 // ---------------------------------------------------------------------------
-// Готовый к сдаче каталог: JAR, lib/ со всеми зависимостями, скрипты запуска
-// для Windows и Linux/macOS, короткий README.txt. Дополнительно собирается
-// zip-архив с тем же содержимым.
+// Готовый к сдаче каталог: JAR, общие библиотеки в lib/, библиотеки JavaFX для
+// всех поддерживаемых платформ в lib-<платформа>, скрипты запуска, README.txt.
+// Дополнительно собирается zip-архив с тем же содержимым.
 // ---------------------------------------------------------------------------
 tasks.register('dist') {
     group = 'distribution'
@@ -183,36 +208,57 @@ tasks.register('dist') {
             into target
         }
         copy {
-            from layout.buildDirectory.dir('libs/lib')
+            from configurations.runtimeClasspath
+            include '*.jar'
+            exclude 'javafx-*'
             into new File(target, 'lib')
         }
-        extraPlatforms.each { platform ->
-            def configurationName = 'javafx' + platform.split('-').collect { it.capitalize() }.join('')
-            if (withAllPlatforms) {
-                copy {
-                    from configurations.getByName(configurationName)
-                    into new File(target, 'lib-' + platform)
-                }
+        javafxPlatforms.each { platform ->
+            copy {
+                from configurations.getByName(javafxConfiguration(platform))
+                into new File(target, 'lib-' + platform)
             }
         }
 
         new File(target, 'EnderChest.bat').setText("""@echo off
-rem Запуск EnderChest из этой папки: рядом лежат JAR и lib/ с зависимостями.
+rem Запуск EnderChest: общие библиотеки в lib, JavaFX для Windows в lib-win.
 setlocal
 cd /d "%~dp0"
-java -jar "${jarName}" %*
+java -cp "${jarName};lib\\*;lib-win\\*" ru.securevault.Main %*
 """, 'UTF-8')
 
         new File(target, 'EnderChest.sh').setText("""#!/bin/sh
-# Запуск EnderChest из этой папки: рядом лежат JAR и lib/ с зависимостями.
+# Запуск EnderChest: каталог с библиотеками JavaFX выбирается по системе.
 cd "\$(dirname "\$0")" || exit 1
-exec java -jar "${jarName}" "\$@"
+case "\$(uname -s)" in
+    Linux*)  platform=lib-linux ;;
+    Darwin*) case "\$(uname -m)" in
+                 arm64|aarch64) platform=lib-mac-aarch64 ;;
+                 *)             platform=lib-mac ;;
+             esac ;;
+    *)       platform="" ;;
+esac
+if [ -z "\$platform" ] || [ ! -d "\$platform" ]; then
+    echo "Не найдены библиотеки JavaFX для \$(uname -s) \$(uname -m)."
+    echo "Соберите проект на этой платформе: ./gradlew clean build"
+    exit 1
+fi
+exec java -cp "${jarName}:lib/*:\$platform/*" ru.securevault.Main "\$@"
 """, 'UTF-8')
 
         new File(target, 'README.txt').setText("""EnderChest 1.0.0 — локальный менеджер паролей.
-Запускайте из этой папки: EnderChest.bat (Windows) или ./EnderChest.sh (Linux/macOS),
-либо вручную: java -jar ${jarName}
-Каталог lib/ содержит библиотеки JavaFX и SQLite — без него JAR не запустится.
+Запуск:
+  Windows   — EnderChest.bat
+  Linux     — ./EnderChest.sh
+  macOS     — ./EnderChest.sh
+  вручную   — java -cp "${jarName}:lib/*:lib-linux/*" ru.securevault.Main
+Библиотеки:
+  lib/              общие (SQLite JDBC, Log4j2)
+  lib-win/          JavaFX для Windows
+  lib-linux/        JavaFX для Linux (x86-64)
+  lib-mac/          JavaFX для macOS (Intel)
+  lib-mac-aarch64/  JavaFX для macOS (Apple Silicon)
+Нужен JDK 21 или новее. База данных создаётся в ~/.securevault/securevault.db.
 """, 'UTF-8')
 
         File archive = new File(distRoot, archiveName)

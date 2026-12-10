@@ -1,0 +1,51 @@
+name: Сборка и тесты
+
+# Тесты запускаются на всех трёх поддерживаемых платформах: Linux, Windows,
+# macOS. Так проверяется, что проект собирается и проходит испытания не только
+# на машине разработчика.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / JDK ${{ matrix.java }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        java: [ '21' ]
+
+    steps:
+      - name: Выгрузка репозитория
+        uses: actions/checkout@v4
+
+      - name: Установка JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Сборка, тесты, дистрибутив и JavaDoc
+        shell: bash
+        run: ./gradlew build --no-daemon --console=plain --stacktrace
+
+      - name: Отчёты о тестах
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: build/test-results/test/*.xml
+          if-no-files-found: ignore
+
+      - name: Дистрибутив для этой платформы
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnderChest-1.0.0-${{ matrix.os }}
+          path: build/dist/EnderChest-1.0.0.zip
+          if-no-files-found: ignore

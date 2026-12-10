@@ -55,8 +55,8 @@ gradlew.bat clean build
 ```
 
 Задача `build` выполняет: компиляцию, **144 теста**, сборку исполняемого JAR,
-копирование runtime-зависимостей в `build/libs/lib`, **готовый дистрибутив
-`build/dist/EnderChest` (+ zip)** и генерацию JavaDoc HTML.
+копирование runtime-зависимостей в `build/libs/lib` и `build/libs/lib-<платформа>`,
+**универсальный дистрибутив `build/dist/EnderChest` (+ zip)** и генерацию JavaDoc HTML.
 
 Отдельные задачи:
 
@@ -64,7 +64,6 @@ gradlew.bat clean build
 gradlew.bat test                       :: только тесты
 gradlew.bat javadocHtml                :: только JavaDoc HTML (build/docs/javadoc)
 gradlew.bat dist                       :: только дистрибутив (build/dist/EnderChest + zip)
-gradlew.bat dist -PallPlatforms=true   :: то же + JavaFX для Linux и macOS в lib-linux/ и т. д.
 gradlew.bat run                        :: запуск из исходников (JavaFX-плагин)
 ```
 
@@ -75,16 +74,17 @@ java -jar build\libs\EnderChest-1.0.0.jar
 ```
 
 Манифест JAR содержит `Main-Class: ru.securevault.Main` и `Class-Path`, указывающий на
-каталог `lib/` рядом с JAR, поэтому приложение запускается **из любого рабочего каталога**
-(проверено запуском из `%TEMP%`):
+каталоги `lib/` и `lib-<платформа>` рядом с JAR, поэтому приложение запускается **из любого
+рабочего каталога** (проверено запуском из `%TEMP%`):
 
 ```bat
 cd %TEMP%
 java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.0.jar
 ```
 
-Каталог `lib/` (7 JAR) обязателен. Если JavaFX не найден, приложение не показывает
-стектрейс, а печатает подсказку «запускайте из папки с lib/» и завершается с кодом 1.
+Рядом с JAR обязательны каталоги `lib/` (SQLite и Log4j2) и `lib-win/` (JavaFX текущей
+платформы). Если JavaFX не найден, приложение не показывает стектрейс, а печатает подсказку
+«запускайте из папки с lib/» и завершается с кодом 1.
 
 База данных и журналы создаются автоматически:
 
@@ -99,21 +99,36 @@ java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.0.jar
 ```
 build/dist/EnderChest/
 ├── EnderChest-1.0.0.jar
-├── lib/                7 JAR: JavaFX (windows), SQLite, Log4j2
+├── lib/                SQLite JDBC, Log4j2 (общие библиотеки)
+├── lib-win/            JavaFX для Windows
+├── lib-linux/          JavaFX для Linux (x86-64)
+├── lib-mac/            JavaFX для macOS (Intel)
+├── lib-mac-aarch64/    JavaFX для macOS (Apple Silicon)
 ├── EnderChest.bat      запуск для Windows
-├── EnderChest.sh       запуск для Linux/macOS
+├── EnderChest.sh       запуск для Linux и macOS (выбирает каталог по uname)
 └── README.txt
-build/dist/EnderChest-1.0.0.zip   — тот же каталог архивом (24 МБ)
+build/dist/EnderChest-1.0.0.zip   — тот же каталог архивом (≈45 МБ)
 ```
 
-Готовый архив без сборки: [Release v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0) (`EnderChest-1.0.0.zip`, JavaFX для Windows).
+Дистрибутив **универсальный**: один архив работает на Windows, Linux и macOS (Intel и
+Apple Silicon). Сценарий `EnderChest.sh` определяет систему через `uname` и подставляет
+нужный каталог `lib-*`, `EnderChest.bat` использует `lib-win`. Скрипты переходят в свой
+каталог, поэтому запускаются из любого места.
 
-Скрипты переходят в свой каталог, поэтому работают из любого места. Дополнительно
-ключ `-PallPlatforms=true` кладёт JavaFX для `linux`, `mac` и `mac-aarch64` в отдельные
-каталоги `lib-linux/`, `lib-mac/`, `lib-mac-aarch64/` (по умолчанию выключено, чтобы не
-тащить 50 МБ и не подсунуть JVM чужой native-код).
+Готовый архив без сборки: [Release v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0)
+(`EnderChest-1.0.0.zip` — собран на Windows, поэтому содержит только Windows-библиотеки
+JavaFX; универсальный архив появляется командой `dist` и будет опубликован в следующем
+релизе).
 
-### 3.4. Демонстрационные данные 
+### 3.4. Проверка на разных платформах
+
+В репозитории настроен GitHub Actions (`.github/workflows/build.yml`): при каждом
+push и pull request задача `build` выполняется на **ubuntu-latest**, **windows-latest** и
+**macos-latest** с JDK 21 (Temurin). На каждом прогоне запускаются все 144 теста,
+собирается дистрибутив и JavaDoc, а отчёты JUnit и архив дистрибутива прикладываются
+к прогону как артефакты. Это единственный способ проверить macOS без собственного Mac.
+
+### 3.5. Демонстрационные данные 
 
 В каталоге `build/demo` лежит база с пользователем **alice** и мастер-паролем
 **`Vault!Master1`**, содержащая 7 записей во всех шести режимах:
