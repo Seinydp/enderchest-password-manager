@@ -16,6 +16,8 @@
 | Запуск | `java -jar build/libs/EnderChest-1.0.0.jar` |
 | Документация | `build/docs/javadoc/index.html` |
 | UML | `docs/diagrams/*.png` (+ исходники `*.puml`) |
+| Репозиторий | https://github.com/Seinydp/enderchest-password-manager |
+| Готовая сборка | [Release v1.0.0 — EnderChest-1.0.0.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0) |
 
 ---
 
@@ -106,6 +108,8 @@ build/dist/EnderChest/
 └── README.txt
 build/dist/EnderChest-1.0.0.zip   — тот же каталог архивом (24 МБ)
 ```
+
+Готовый архив без сборки: [Release v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0) (`EnderChest-1.0.0.zip`, JavaFX для Windows).
 
 Скрипты переходят в свой каталог, поэтому работают из любого места. Дополнительно
 ключ `-PallPlatforms=true` кладёт JavaFX для `linux`, `mac` и `mac-aarch64` в отдельные
