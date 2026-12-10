@@ -32,7 +32,9 @@ jobs:
 
       - name: Сборка, тесты, дистрибутив и JavaDoc
         shell: bash
-        run: ./gradlew build --no-daemon --console=plain --stacktrace
+        run: |
+          chmod +x gradlew || true
+          ./gradlew build --no-daemon --console=plain --stacktrace
 
       - name: Отчёты о тестах
         if: always()
