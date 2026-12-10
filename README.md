@@ -4,9 +4,6 @@
 > СПбГУТ, кафедра защищённых систем связи (ЗСС). **Тема №9:** менеджер паролей.
 > **Руководитель:** Цветков А. Ю. **Автор:** Алексеев И. А., группа ИБ-2514.
 
-Учебный проект по дисциплине «Программирование на Java»: настольное приложение для
-хранения паролей в локальной базе SQLite с наглядной демонстрацией шести способов
-хранения секрета — от «в открытом виде» до AES-256-GCM.
 
 | Параметр | Значение |
 |---|---|
@@ -116,7 +113,7 @@ build/dist/EnderChest-1.0.0.zip   — тот же каталог архивом 
 каталоги `lib-linux/`, `lib-mac/`, `lib-mac-aarch64/` (по умолчанию выключено, чтобы не
 тащить 50 МБ и не подсунуть JVM чужой native-код).
 
-### 3.4. Демонстрационные данные (необязательно)
+### 3.4. Демонстрационные данные 
 
 В каталоге `build/demo` лежит база с пользователем **alice** и мастер-паролем
 **`Vault!Master1`**, содержащая 7 записей во всех шести режимах:
@@ -409,16 +406,6 @@ cursach/
     └── test/java/ru/securevault/ 16 тестовых классов + support/TestEnvironment
 ```
 
-Артефакты сборки:
-
-```
-build/libs/EnderChest-1.0.0.jar     исполняемый JAR (около 0.5 МБ)
-build/libs/lib/                     7 runtime-JAR (JavaFX, SQLite, Log4j2)
-build/dist/EnderChest/              готовый дистрибутив: JAR, lib/, .bat, .sh, README.txt
-build/dist/EnderChest-1.0.0.zip     тот же дистрибутив архивом
-build/docs/javadoc/index.html       JavaDoc HTML (с приватными методами)
-build/reports/tests/test/index.html отчёт JUnit 5
-```
 
 ---
 
@@ -458,23 +445,8 @@ build/reports/tests/test/index.html отчёт JUnit 5
 
 ---
 
-## 12. Соответствие требованиям задания
 
-| Требование | Где реализовано |
-|---|---|
-| Java 21, Gradle, JavaFX, SQLite/JDBC, Log4j2, JUnit 5, JCA, Stream API, JavaDoc | `build.gradle`, `src/main/java`, `src/main/resources` |
-| Пакеты `model, repository, service, crypto, database, controller, config, exception, util` | `src/main/java/ru/securevault/*` |
-| Классы `Main`, `DatabaseManager`, `User`, `VaultEntry`, `UserRepository`, `VaultRepository`, `AuthService`, `VaultService`, `CryptoService`, `PasswordHasher`, `AesGcmCrypto`, `FeistelCipher`, `Base64Encoder`, `Md5Hasher`, `ValidationService`, `LoggingConfig` | все присутствуют (см. дерево проекта) |
-| 6 режимов хранения | `StorageMode`, `CryptoService` |
-| Окна: вход, регистрация, хранилище, добавление, редактирование, настройки | `*.fxml` + контроллеры |
-| Поиск, фильтр, показ пароля, копирование, уведомления, ошибки, подтверждение удаления, выход | `MainController`, `Dialogs`, `ClipboardUtil` |
-| Бизнес-логика вне контроллеров | контроллеры вызывают только `service`/`util` |
-| Интерфейс в эстетике Minecraft Java Edition 1.14.4 (пиксель-шрифт, каменные кнопки, инвентарь, размытый фон) | `view/css/app.css`, `view/img/*`, `view/fonts/*`, все `*.fxml` |
-| Единая визуальная система всех окон и диалогов | классы CSS `.app-root`, `.auth-root`, `.dialog-root`, `.card`, `.slot`, `.dialog-pane`, общий `Dialogs.style()` |
-
----
-
-## 13. Сторонние материалы
+## 12. Сторонние материалы
 
 * **Шрифт Minecraft Rus** — сторонний материал, предоставлен автором проекта; права
   принадлежат правообладателям, используется исключительно в учебных целях.
