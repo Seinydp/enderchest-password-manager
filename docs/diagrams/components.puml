@@ -1,0 +1,88 @@
+@startuml EnderChest-architecture
+' Диаграмма компонентов: слои приложения и направление зависимостей.
+skinparam dpi 120
+skinparam defaultFontName "Segoe UI"
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam nodesep 26
+skinparam ranksep 34
+left to right direction
+
+package "Слой представления (JavaFX)" {
+    [SecureVaultApp\n(точка сборки приложения EnderChest)] as App
+    [LoginController] as Login
+    [RegisterController] as Register
+    [MainController] as Main
+    [EntryFormController] as Form
+    [SettingsController] as Settings
+    [AppContext] as Ctx
+    [ViewLoader / Dialogs / ClipboardUtil] as Util
+}
+
+package "Слой бизнес-логики" {
+    [AuthService] as Auth
+    [VaultService] as Vault
+    [ValidationService] as Valid
+    [Session] as Sess
+}
+
+package "Криптография (JCA)" {
+    [CryptoService] as Crypto
+    [PasswordHasher\nPBKDF2] as Pbkdf2
+    [AesGcmCrypto\nAES-256-GCM] as Aes
+    [FeistelCipher] as Feistel
+    [Md5Hasher] as Md5
+    [Base64Encoder] as B64
+}
+
+package "Доступ к данным (JDBC)" {
+    [UserRepository] as UserRepo
+    [VaultRepository] as VaultRepo
+    [DatabaseManager\n+ DatabaseMigrator] as Db
+}
+
+database "SQLite\nsecurevault.db" as SQLite
+
+package "Конфигурация и инфраструктура" {
+    [AppConfig] as Config
+    [LoggingConfig\nLog4j2] as Log
+    [exception.*] as Ex
+}
+
+Ctx --> Auth
+Ctx --> Vault
+Login --> Auth
+Register --> Auth
+Main --> Vault
+Form --> Vault
+Settings --> Auth
+
+Auth --> UserRepo
+Auth --> Crypto
+Auth --> Sess
+Vault --> VaultRepo
+Vault --> Crypto
+Vault --> Valid
+Vault --> Sess
+
+Crypto --> Pbkdf2
+Crypto --> Aes
+Crypto --> Feistel
+Crypto --> Md5
+Crypto --> B64
+
+UserRepo --> Db
+VaultRepo --> Db
+Db --> SQLite
+
+Auth --> Config
+Vault --> Config
+Crypto --> Config
+App --> Config
+App --> Log
+Auth ..> Ex
+Vault ..> Ex
+Crypto ..> Ex
+Db ..> Ex
+
+@enduml

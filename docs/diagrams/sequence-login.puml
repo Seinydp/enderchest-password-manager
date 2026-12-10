@@ -1,0 +1,52 @@
+@startuml EnderChest-login-sequence
+' Диаграмма последовательности: вход в хранилище.
+skinparam dpi 120
+skinparam defaultFontName "Segoe UI"
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Пользователь as U
+participant "LoginController" as LC
+participant "AuthService" as AS
+participant "UserRepository" as UR
+participant "CryptoService" as CS
+participant "PasswordHasher" as PH
+participant "Session" as SE
+participant "AppContext" as AC
+participant "MainController" as MC
+database "SQLite" as DB
+
+U -> LC : логин, мастер-пароль
+LC -> LC : reset() / скрыть ошибку
+LC -> AS : login(username, char[] password)
+AS -> AS : ValidationService.normalizeUsername
+AS -> UR : findByUsername(username)
+UR -> DB : SELECT ... FROM users WHERE username = ?
+DB --> UR : строка пользователя
+UR --> AS : Optional<User>
+alt пользователь не найден
+    AS --> LC : AuthenticationException
+    LC --> U : «Неверный логин или мастер-пароль»
+else пароль неверен
+    AS -> CS : verifyMasterPassword(password, salt, hash)
+    CS -> PH : verify(password, salt, expected)
+    PH --> CS : false
+    CS --> AS : false
+    AS --> LC : AuthenticationException
+    LC --> U : сообщение об ошибке
+else успешная проверка
+    CS -> PH : derive(password, salt)
+    PH --> CS : 256-битный ключ
+    CS -> CS : deriveMasterKey (домен. разделение соли)
+    CS --> AS : byte[] masterKey
+    AS -> SE : new Session(user, masterKey)
+    AS --> LC : Session
+    LC -> AS : zeroize(char[])
+    LC -> AC : openVault(session)
+    AC -> MC : загрузить main.fxml, передать контекст
+    AC -> MC : показать список записей
+    MC --> U : окно «EnderChest — хранилище»
+end
+
+@enduml

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      styleClass="dialog-root"
+      spacing="12"
+      prefWidth="1120"
+      maxWidth="1000">
+
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <ImageView fitWidth="40" fitHeight="40" preserveRatio="true" smooth="false">
+            <image>
+                <Image url="@img/icon-enderchest-small.png"/>
+            </image>
+        </ImageView>
+        <VBox spacing="3">
+            <Label text="НАСТРОЙКИ ЗАЩИТЫ" styleClass="dialog-title"/>
+            <Label fx:id="userLabel" styleClass="hint-label"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <HBox spacing="12">
+        <VBox spacing="10" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label text="ПАРАМЕТРЫ КРИПТОГРАФИИ" styleClass="panel-title"/>
+            <GridPane hgap="12" vgap="9">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="262"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Хеш мастер-пароля" styleClass="muted" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="masterHashLabel" styleClass="detail-value, settings-value" wrapText="true"
+                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Ключ хранилища" styleClass="muted" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="vaultKeyLabel" styleClass="detail-value, settings-value" wrapText="true"
+                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Режим хранения" styleClass="muted" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="aesLabel" styleClass="detail-value, settings-value" wrapText="true"
+                       GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Учебный шифр" styleClass="muted" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <Label fx:id="feistelLabel" styleClass="detail-value, settings-value" wrapText="true"
+                       GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Файл базы данных" styleClass="muted" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <Label fx:id="databaseLabel" styleClass="detail-value, settings-value" wrapText="true"
+                       GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+            </GridPane>
+        </VBox>
+
+        <VBox spacing="10" styleClass="card" prefWidth="430" minWidth="420">
+            <Label text="СМЕНА МАСТЕР-ПАРОЛЯ" styleClass="panel-title"/>
+            <Label text="Записи в режимах AES-256-GCM и Фейстеля будут перешифрованы новым ключом.
+После смены потребуется повторный вход."
+                   styleClass="hint-label" wrapText="true"/>
+
+            <PasswordField fx:id="currentPasswordField" promptText="Текущий мастер-пароль"/>
+            <PasswordField fx:id="newPasswordField" promptText="Новый мастер-пароль"/>
+            <PasswordField fx:id="confirmPasswordField" promptText="Повторите пароль"/>
+
+            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" managed="false" visible="false"/>
+
+            <Button text="СМЕНИТЬ ПАРОЛЬ" maxWidth="Infinity" styleClass="primary, wide"
+                    onAction="#handleChangePassword"/>
+        </VBox>
+    </HBox>
+
+    <HBox alignment="CENTER_RIGHT" spacing="10">
+        <Button text="Закрыть" styleClass="ghost" cancelButton="true" onAction="#handleClose"/>
+    </HBox>
+</VBox>

@@ -1,0 +1,261 @@
+@startuml EnderChest-class-diagram
+' Диаграмма классов EnderChest (слоистая архитектура).
+skinparam dpi 120
+skinparam defaultFontName "Segoe UI"
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam nodesep 18
+skinparam ranksep 26
+hide empty members
+
+package "ru.securevault.model" {
+    class User {
+        - long id
+        - String username
+        - String passwordHash
+        - String passwordSalt
+        - Instant createdAt
+        + getUsername()
+    }
+
+    class VaultEntry {
+        - long id
+        - long userId
+        - String serviceName
+        - String login
+        - String passwordData
+        - StorageMode storageMode
+        - String salt
+        - String nonce
+        + withProtectedData(mode, data, salt, nonce)
+    }
+
+    class VaultEntryDraft {
+        - String serviceName
+        - String login
+        - String password
+        - String websiteUrl
+        - String notes
+        - StorageMode storageMode
+    }
+
+    enum StorageMode {
+        PLAIN
+        BASE64
+        MD5
+        FEISTEL
+        PBKDF2
+        AES_GCM
+        + isReversible()
+        + getShortName()
+    }
+}
+
+package "ru.securevault.repository" {
+    class UserRepository {
+        + findByUsername(String)
+        + existsByUsername(String)
+        + save(username, hash, salt)
+        + updateCredentials(id, hash, salt)
+    }
+
+    class VaultRepository {
+        + save(VaultEntry)
+        + update(VaultEntry)
+        + deleteById(id, userId)
+        + findById(id, userId)
+        + findAllByUserId(userId)
+        + countByUserId(userId)
+    }
+}
+
+package "ru.securevault.service" {
+    class AuthService {
+        + register(username, password, confirmation)
+        + login(username, password)
+        + logout(session)
+        + changeMasterPassword(session, ...)
+    }
+
+    class VaultService {
+        + findAll()
+        + search(query, mode)
+        + create(VaultEntryDraft)
+        + update(entryId, VaultEntryDraft)
+        + delete(entryId)
+        + revealPassword(entryId)
+        + verifyPassword(entryId, candidate)
+        + count()
+    }
+
+    class ValidationService {
+        + validateRegistration(...)
+        + validateEntry(draft, passwordRequired)
+        + evaluateStrength(password)
+        + describePasswordPolicy()
+    }
+
+    class Session {
+        - User user
+        - byte[] masterKey
+        + getUserId()
+        + getMasterKey()
+        + close()
+    }
+}
+
+package "ru.securevault.crypto" {
+    class CryptoService {
+        + generateSalt()
+        + hashMasterPassword(password, salt)
+        + verifyMasterPassword(...)
+        + deriveMasterKey(password, salt)
+        + protect(secret, mode, masterKey, userId)
+        + reveal(value, mode, masterKey, userId)
+        + verifySecret(candidate, ...)
+        + reprotect(value, ...)
+    }
+
+    class PasswordHasher {
+        + hash(password, salt)
+        + derive(password, salt)
+        + verify(password, salt, expected)
+    }
+
+    class KeyDerivation <<utility>> {
+        + {static} domainSeparatedSalt(salt, purpose)
+        + {static} deriveKey(password, salt, iterations, bits)
+    }
+
+    class AesGcmCrypto {
+        + encrypt(key, plainText, aad)
+        + decrypt(key, nonce, cipherText, aad)
+    }
+
+    class FeistelCipher {
+        + encrypt(key, plainText)
+        + decrypt(key, cipherText)
+    }
+
+    class Md5Hasher <<utility>> {
+        + {static} hash(salt, password)
+    }
+
+    class Base64Encoder <<utility>> {
+        + {static} encode(bytes)
+        + {static} decode(text)
+    }
+
+    class ProtectedValue {
+        - String data
+        - String salt
+        - String nonce
+    }
+}
+
+package "ru.securevault.database" {
+    class DatabaseManager {
+        + initialize()
+        + getConnection()
+        + inTransaction(work)
+    }
+
+    class DatabaseMigrator {
+        + migrate(connection)
+    }
+}
+
+package "ru.securevault.controller" {
+    class AppContext {
+        + showLogin()
+        + showRegister()
+        + openVault(session)
+        + logout()
+    }
+
+    class LoginController
+    class RegisterController
+    class MainController {
+        + handleAdd()
+        + handleEdit()
+        + handleDelete()
+        + handleSettings()
+        + handleLogout()
+    }
+    class EntryFormController {
+        + show(owner)
+    }
+    class SettingsController
+}
+
+package "ru.securevault.config" {
+    class AppConfig {
+        + {static} load()
+        + {static} fromProperties(properties)
+        + getDatabasePath()
+        + getMasterPbkdf2Iterations()
+        + getAesNonceLengthBytes()
+    }
+    class LoggingConfig {
+        + {static} configure(config)
+    }
+}
+
+package "ru.securevault.exception" {
+    class SecureVaultException
+    class ValidationException
+    class AuthenticationException
+    class DuplicateUsernameException
+    class CryptoException
+    class DataAccessException
+    class EntityNotFoundException
+    class ConfigurationException
+}
+
+UserRepository --> User : возвращает
+VaultRepository --> VaultEntry : возвращает
+VaultEntry --> StorageMode : использует
+
+AuthService --> UserRepository
+AuthService --> PasswordHasher
+AuthService --> CryptoService
+AuthService --> DatabaseManager : транзакции
+AuthService ..> Session : создаёт
+
+VaultService --> VaultRepository
+VaultService --> CryptoService
+VaultService --> ValidationService
+VaultService --> Session : ключ сессии
+
+CryptoService --> PasswordHasher
+CryptoService --> KeyDerivation
+CryptoService --> AesGcmCrypto
+CryptoService --> FeistelCipher
+CryptoService --> Md5Hasher
+CryptoService --> Base64Encoder
+CryptoService ..> ProtectedValue : упаковывает
+
+DatabaseManager --> DatabaseMigrator : схема
+UserRepository --> DatabaseManager
+VaultRepository --> DatabaseManager
+
+AppContext --> AuthService
+AppContext --> VaultService
+LoginController --> AuthService
+RegisterController --> AuthService
+MainController --> VaultService
+EntryFormController --> VaultService
+SettingsController --> AuthService
+
+AuthService --> AppConfig
+VaultService --> ValidationService
+SecureVaultException <|-- ValidationException
+SecureVaultException <|-- AuthenticationException
+SecureVaultException <|-- DuplicateUsernameException
+SecureVaultException <|-- CryptoException
+SecureVaultException <|-- DataAccessException
+SecureVaultException <|-- EntityNotFoundException
+SecureVaultException <|-- ConfigurationException
+
+@enduml

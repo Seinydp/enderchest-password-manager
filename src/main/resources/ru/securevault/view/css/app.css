@@ -1,0 +1,709 @@
+/* ==========================================================================
+   EnderChest — интерфейс в эстетике Minecraft Java Edition (1.14.4).
+   Оформление оригинальное: пиксельная типографика, серые «каменные» кнопки
+   с чёрными рамками, полупрозрачные панели на размытом фоне ночного мира,
+   акценты сундука Эндера (бирюза, фиолетовый, зелёный).
+
+   Палитра:
+     фон/панели  #0a0c0d · #10140f
+     камень      #b0b0a6 · #87877f · #6e6e66
+     текст       #f4f1e6 · приглушённый #a8a89c
+     бирюза      #2ff0c8 · #17c3a2 · тёмная #1b7f6b
+     фиолетовый  #a97cf0 · #6f4bb0
+     зелёный     #4ae08e
+     опасность   #c2504a
+
+   Шрифт: «Minecraft Rus» (view/fonts/MinecraftRus.ttf, файл автора проекта) —
+   единственное семейство интерфейса, грузится во ViewLoader до разбора CSS.
+   ========================================================================== */
+
+.root {
+    -fx-base: #1b201c;
+    -fx-background: #0a0c0d;
+    -fx-control-inner-background: #07090a;
+    -fx-accent: #17c3a2;
+    -fx-focus-color: #2ff0c8;
+    -fx-faint-focus-color: rgba(47,240,200,0.14);
+    -fx-text-background-color: #f4f1e6;
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 17px;
+    -fx-text-fill: #f4f1e6;
+}
+
+/* --- Общие корни окон ---------------------------------------------------- */
+.app-root,
+.auth-root,
+.dialog-root {
+    -fx-background-color: #0a0c0d;
+    -fx-background-image: url("../img/bg-world.png");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+.auth-root {
+    -fx-padding: 26;
+}
+
+.dialog-root {
+    -fx-padding: 16;
+}
+
+/* --- Типографика --------------------------------------------------------- */
+.brand {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 26px;
+    -fx-text-fill: #f6f3e8;
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.55), 16, 0.25, 0, 0);
+}
+
+.brand-small {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 17px;
+    -fx-text-fill: #f6f3e8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.8), 3, 0, 2, 2);
+}
+
+.section-title {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 15px;
+    -fx-text-fill: #9df3dc;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.85), 3, 0, 2, 2);
+}
+
+.dialog-title {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 17px;
+    -fx-text-fill: #9df3dc;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.85), 3, 0, 2, 2);
+}
+
+.panel-title {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 14px;
+    -fx-text-fill: #cfe4d5;
+}
+
+.muted {
+    -fx-text-fill: #a8a89c;
+    -fx-font-size: 17px;
+}
+
+.field-label {
+    -fx-text-fill: #cdd0c2;
+    -fx-font-size: 16px;
+}
+
+.detail-title {
+    -fx-font-size: 26px;
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.85), 3, 0, 2, 2);
+}
+
+.detail-value {
+    -fx-text-fill: #dedbd0;
+    -fx-font-size: 17px;
+}
+
+.error-label {
+    -fx-text-fill: #ff8f86;
+    -fx-font-size: 17px;
+    -fx-background-color: rgba(60,12,10,0.55);
+    -fx-border-color: #c2504a;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 6 10 6 10;
+}
+
+.hint-label {
+    -fx-text-fill: #9aa091;
+    -fx-font-size: 15px;
+}
+
+.footer-label {
+    -fx-text-fill: #8d938a;
+    -fx-font-size: 15px;
+}
+
+/* --- Панели -------------------------------------------------------------- */
+.card,
+.panel,
+.pane-card,
+.details-pane,
+.info-card {
+    -fx-background-color: rgba(10,13,12,0.86);
+    -fx-background-image: url("../img/stone-tex.png");
+    -fx-background-repeat: repeat;
+    -fx-border-color: #050606, rgba(255,255,255,0.16) rgba(0,0,0,0.55) rgba(0,0,0,0.55) rgba(255,255,255,0.16);
+    -fx-border-width: 3, 1;
+    -fx-border-insets: 0, 2;
+    -fx-padding: 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.65), 18, 0.15, 0, 6);
+}
+
+.card {
+    -fx-spacing: 14;
+}
+
+.info-card {
+    -fx-background-color: rgba(14,18,17,0.72);
+    -fx-padding: 14;
+}
+
+/* --- Кнопки -------------------------------------------------------------- */
+.button {
+    -fx-background-color: linear-gradient(to bottom, #b3b3a8 0%, #9d9d94 42%, #88887f 100%);
+    -fx-background-image: url("../img/stone-tex.png");
+    -fx-background-repeat: repeat;
+    -fx-background-insets: 2;
+    -fx-background-radius: 0;
+    -fx-border-color: #050606;
+    -fx-border-width: 2;
+    -fx-border-radius: 0;
+    -fx-text-fill: #f7f4e9;
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 17px;
+    -fx-padding: 7 16 7 16;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 2, 2);
+}
+
+.button:hover {
+    -fx-background-color: linear-gradient(to bottom, #cbcbbf 0%, #b0b0a4 45%, #97978d 100%);
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.55), 14, 0.3, 0, 0),
+                dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 2, 2);
+}
+
+.button:pressed {
+    -fx-background-color: linear-gradient(to bottom, #7e7e76 0%, #6d6d66 100%);
+    -fx-background-insets: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 2, 0, 1, 1);
+}
+
+.button:focused {
+    -fx-border-color: #050606, #2ff0c8;
+    -fx-border-width: 2, 1;
+    -fx-border-insets: 0, 2;
+}
+
+/* «Каменная» кнопка с бирюзовым отливом — главное действие */
+.button.primary {
+    -fx-background-color: linear-gradient(to bottom, #35c4a5 0%, #22a58b 45%, #1a8571 100%);
+    -fx-text-fill: #07100e;
+}
+
+.button.primary:hover {
+    -fx-background-color: linear-gradient(to bottom, #4ee0c0 0%, #2cc0a2 45%, #21a48c 100%);
+    -fx-text-fill: #04100d;
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.75), 18, 0.35, 0, 0),
+                dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 2, 2);
+}
+
+.button.primary:pressed {
+    -fx-background-color: linear-gradient(to bottom, #17836f 0%, #106353 100%);
+    -fx-background-insets: 3;
+}
+
+/* Опасное действие — «адский камень» */
+.button.danger {
+    -fx-background-color: linear-gradient(to bottom, #b95750 0%, #9c423c 45%, #7e322e 100%);
+    -fx-text-fill: #fff0ec;
+}
+
+.button.danger:hover {
+    -fx-background-color: linear-gradient(to bottom, #d46f66 0%, #b34d46 45%, #943b35 100%);
+    -fx-effect: dropshadow(gaussian, rgba(255,106,92,0.6), 14, 0.3, 0, 0),
+                dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 2, 2);
+}
+
+.button.danger:pressed {
+    -fx-background-color: linear-gradient(to bottom, #7a2f2a 0%, #5d231f 100%);
+    -fx-background-insets: 3;
+}
+
+/* Второстепенная кнопка — тёмный камень */
+.button.ghost {
+    -fx-background-color: linear-gradient(to bottom, #78786f 0%, #63635c 45%, #51514b 100%);
+    -fx-text-fill: #ece9de;
+}
+
+.button.ghost:hover {
+    -fx-background-color: linear-gradient(to bottom, #8f8f85 0%, #75756d 45%, #606059 100%);
+    -fx-effect: dropshadow(gaussian, rgba(169,124,240,0.55), 12, 0.3, 0, 0),
+                dropshadow(gaussian, rgba(0,0,0,0.55), 3, 0, 2, 2);
+}
+
+.button.ghost:pressed {
+    -fx-background-color: linear-gradient(to bottom, #4a4a44 0%, #3b3b36 100%);
+    -fx-background-insets: 3;
+}
+
+/* Текстовая ссылка */
+.button.link {
+    -fx-background-color: transparent;
+    -fx-background-image: null;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+    -fx-text-fill: #6fe6c6;
+    -fx-padding: 4 6 4 6;
+    -fx-font-size: 17px;
+}
+
+.button.link:hover {
+    -fx-background-color: transparent;
+    -fx-text-fill: #a6ffe4;
+    -fx-underline: true;
+    -fx-effect: null;
+}
+
+.button.wide {
+    -fx-pref-height: 44;
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 15px;
+}
+
+.button:disabled {
+    -fx-opacity: 0.4;
+    -fx-effect: null;
+}
+
+/* --- Поля ввода ---------------------------------------------------------- */
+.text-field,
+.password-field,
+.text-area,
+.combo-box {
+    -fx-background-color: #050706;
+    -fx-background-radius: 0;
+    -fx-border-color: #6a7062, #2a2f2a;
+    -fx-border-width: 1, 1;
+    -fx-border-insets: 0, 2;
+    -fx-border-radius: 0;
+    -fx-text-fill: #f2efe4;
+    -fx-prompt-text-fill: #6f746a;
+    -fx-padding: 8 10 8 10;
+    -fx-highlight-fill: #17c3a2;
+    -fx-highlight-text-fill: #04120f;
+    -fx-font-size: 17px;
+}
+
+.text-field:hover,
+.password-field:hover,
+.text-area:hover,
+.combo-box:hover {
+    -fx-border-color: #8b9184, #2a2f2a;
+}
+
+.text-field:focused,
+.password-field:focused,
+.text-area:focused,
+.combo-box:focused {
+    -fx-border-color: #2ff0c8, #1b7f6b;
+    -fx-background-color: #081310;
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.4), 10, 0.22, 0, 0);
+}
+
+.text-area {
+    -fx-padding: 0;
+}
+
+.text-area .content {
+    -fx-background-color: #050706;
+    -fx-background-radius: 0;
+    -fx-padding: 8 10;
+}
+
+.text-area .scroll-pane,
+.text-area .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.secret-field {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 18px;
+    -fx-text-fill: #8ff5dd;
+}
+
+.search-field {
+    -fx-pref-height: 42;
+}
+
+/* --- Флажки -------------------------------------------------------------- */
+.check-box {
+    -fx-text-fill: #cfd2c4;
+    -fx-font-size: 17px;
+}
+
+.check-box .box {
+    -fx-background-color: #07090a;
+    -fx-border-color: #6a7062;
+    -fx-border-width: 2;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-padding: 3;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #0d2a24;
+    -fx-border-color: #2ff0c8;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: #4ae08e;
+}
+
+/* --- Шапка хранилища ----------------------------------------------------- */
+.app-header {
+    -fx-background-color: rgba(6,8,8,0.92);
+    -fx-border-color: transparent transparent #3d4239 transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 10 18 10 18;
+    -fx-spacing: 12;
+}
+
+.toolbar {
+    -fx-padding: 12 18 12 18;
+    -fx-spacing: 10;
+    -fx-background-color: rgba(8,11,10,0.78);
+    -fx-border-color: transparent transparent #2a2f2a transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.badge {
+    -fx-background-color: rgba(23,195,162,0.16);
+    -fx-border-color: #1b7f6b;
+    -fx-border-width: 2;
+    -fx-text-fill: #7df0d4;
+    -fx-padding: 6 12 6 12;
+    -fx-font-size: 17px;
+}
+
+.status-bar {
+    -fx-background-color: rgba(6,8,8,0.92);
+    -fx-border-color: #2a2f2a transparent transparent transparent;
+    -fx-border-width: 2 0 0 0;
+    -fx-padding: 8 18 8 18;
+    -fx-min-height: 44;
+}
+
+.status-bar .label {
+    -fx-padding: 2 0 4 0;
+}
+
+/* --- Инвентарь: сетка ячеек --------------------------------------------- */
+.inventory-pane {
+    -fx-background-color: rgba(8,10,9,0.84);
+    -fx-background-image: url("../img/stone-tex.png");
+    -fx-background-repeat: repeat;
+    -fx-border-color: #050606, rgba(255,255,255,0.18) rgba(0,0,0,0.6) rgba(0,0,0,0.6) rgba(255,255,255,0.18);
+    -fx-border-width: 3, 1;
+    -fx-border-insets: 0, 2;
+    -fx-padding: 12;
+}
+
+.inventory-grid {
+    -fx-hgap: 8;
+    -fx-vgap: 8;
+    -fx-padding: 2;
+}
+
+.slot {
+    -fx-background-color: linear-gradient(to bottom, #161a17 0%, #101312 100%);
+    -fx-border-color: #050606, rgba(255,255,255,0.16) rgba(0,0,0,0.55) rgba(0,0,0,0.55) rgba(255,255,255,0.16);
+    -fx-border-width: 2, 1;
+    -fx-border-insets: 0, 2;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-padding: 6 6 6 6;
+    -fx-cursor: hand;
+}
+
+.slot:hover {
+    -fx-background-color: linear-gradient(to bottom, #1d231f 0%, #141917 100%);
+    -fx-border-color: #050606, #9ff3dd;
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.45), 12, 0.25, 0, 0);
+}
+
+.slot-selected {
+    -fx-border-color: #2ff0c8, #f6f3e8;
+    -fx-border-width: 2, 2;
+    -fx-border-insets: 0, 3;
+    -fx-background-color: linear-gradient(to bottom, #12312a 0%, #0d221d 100%);
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.65), 16, 0.3, 0, 0);
+}
+
+.slot-name {
+    -fx-text-fill: #f4f1e6;
+    -fx-font-size: 16px;
+}
+
+.slot-login {
+    -fx-text-fill: #9aa091;
+    -fx-font-size: 14px;
+}
+
+.slot-mode {
+    -fx-font-size: 12px;
+    -fx-text-fill: #b6bcae;
+}
+
+/* цветовой код режима — как редкость предмета */
+.slot-plain .slot-mode { -fx-text-fill: #b9b9ad; }
+.slot-base64 .slot-mode { -fx-text-fill: #d8c48a; }
+.slot-md5 .slot-mode { -fx-text-fill: #e0857a; }
+.slot-feistel .slot-mode { -fx-text-fill: #a97cf0; }
+.slot-pbkdf2 .slot-mode { -fx-text-fill: #4ae08e; }
+.slot-aes .slot-mode { -fx-text-fill: #2ff0c8; }
+
+.slot-plain.slot-selected { -fx-border-color: #b9b9ad, #f6f3e8; }
+.slot-base64.slot-selected { -fx-border-color: #d8c48a, #f6f3e8; }
+.slot-md5.slot-selected { -fx-border-color: #e0857a, #f6f3e8; }
+.slot-feistel.slot-selected { -fx-border-color: #a97cf0, #f6f3e8; }
+.slot-pbkdf2.slot-selected { -fx-border-color: #4ae08e, #f6f3e8; }
+.slot-aes.slot-selected { -fx-border-color: #2ff0c8, #f6f3e8; }
+
+/* --- Прокрутка ----------------------------------------------------------- */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: #0b0e0d;
+}
+
+.scroll-bar .track {
+    -fx-background-color: #0b0e0d;
+    -fx-border-color: #2a2f2a;
+    -fx-border-width: 0 0 0 2;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #6c7266;
+    -fx-background-radius: 0;
+    -fx-border-color: #050606;
+    -fx-border-width: 2;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #8d938a;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button,
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* --- Выпадающие списки --------------------------------------------------- */
+.combo-box {
+    -fx-pref-height: 42;
+    -fx-padding: 2 4 2 8;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: #f2efe4;
+    -fx-background-color: transparent;
+    -fx-padding: 4 6 4 6;
+    -fx-font-size: 17px;
+}
+
+.combo-box .arrow-button {
+    -fx-background-color: linear-gradient(to bottom, #9d9d94, #88887f);
+    -fx-border-color: #050606;
+    -fx-border-width: 0 0 0 2;
+    -fx-padding: 0 8 0 8;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #141614;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #0b0e0d;
+    -fx-border-color: #050606, rgba(255,255,255,0.16) rgba(0,0,0,0.55) rgba(0,0,0,0.55) rgba(255,255,255,0.16);
+    -fx-border-width: 2, 1;
+    -fx-border-insets: 0, 2;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 14, 0.2, 0, 4);
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: #0b0e0d;
+    -fx-text-fill: #dedbd0;
+    -fx-padding: 7 12 7 12;
+    -fx-font-size: 17px;
+}
+
+.combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: #1b2a26;
+    -fx-text-fill: #9ff3dd;
+}
+
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #11483c;
+    -fx-text-fill: #ffffff;
+}
+
+/* --- Индикатор стойкости ------------------------------------------------- */
+.progress-bar {
+    -fx-pref-height: 14;
+    -fx-min-height: 14;
+}
+
+.progress-bar > .track {
+    -fx-background-color: #050706;
+    -fx-background-radius: 0;
+    -fx-border-color: #5b6156;
+    -fx-border-width: 1;
+}
+
+.progress-bar > .bar {
+    -fx-background-radius: 0;
+    -fx-background-insets: 0;
+}
+
+.progress-bar.strength-weak > .bar {
+    -fx-background-color: linear-gradient(to bottom, #d9544c, #a33a34);
+}
+
+.progress-bar.strength-medium > .bar {
+    -fx-background-color: linear-gradient(to bottom, #e0b04a, #b5862c);
+}
+
+.progress-bar.strength-strong > .bar {
+    -fx-background-color: linear-gradient(to bottom, #53e39a, #2fae74);
+}
+
+/* --- Разделители --------------------------------------------------------- */
+.separator {
+    -fx-padding: 4 0 4 0;
+}
+
+.separator .line {
+    -fx-border-color: #3d4239;
+    -fx-border-width: 2 0 0 0;
+}
+
+/* --- Подсказки ----------------------------------------------------------- */
+.tooltip {
+    -fx-background-color: #0b0e0d;
+    -fx-text-fill: #f2efe4;
+    -fx-border-color: #050606, rgba(255,255,255,0.16) rgba(0,0,0,0.55) rgba(0,0,0,0.55) rgba(255,255,255,0.16);
+    -fx-border-width: 2, 1;
+    -fx-border-insets: 0, 1;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-font-size: 16px;
+    -fx-padding: 8 10 8 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.75), 12, 0.2, 0, 4);
+}
+
+/* --- Уведомления --------------------------------------------------------- */
+.toast {
+    -fx-background-color: rgba(8,11,10,0.95);
+    -fx-background-image: url("../img/stone-tex.png");
+    -fx-background-repeat: repeat;
+    -fx-text-fill: #f4f1e6;
+    -fx-border-color: #050606, #4ae08e;
+    -fx-border-width: 2, 1;
+    -fx-border-insets: 0, 2;
+    -fx-padding: 12 16 12 16;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-font-size: 17px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.8), 18, 0.2, 0, 6);
+}
+
+.toast.toast-success {
+    -fx-border-color: #050606, #4ae08e;
+}
+
+.toast.toast-error {
+    -fx-border-color: #050606, #c2504a;
+}
+
+/* --- Диалоги (Alert/TextInput) ------------------------------------------ */
+.dialog-pane {
+    -fx-background-color: #0a0c0d;
+    -fx-background-image: url("../img/bg-world.png");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-border-color: #050606, rgba(255,255,255,0.16) rgba(0,0,0,0.55) rgba(0,0,0,0.55) rgba(255,255,255,0.16);
+    -fx-border-width: 3, 1;
+    -fx-border-insets: 0, 3;
+    -fx-padding: 0;
+}
+
+.dialog-pane > .header-panel {
+    -fx-background-color: rgba(5,8,7,0.92);
+    -fx-border-color: transparent transparent #3d4239 transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 14 18 10 18;
+}
+
+.dialog-pane > .header-panel .label {
+    -fx-font-family: "Minecraft Rus";
+    -fx-font-size: 14px;
+    -fx-text-fill: #9df3dc;
+    -fx-wrap-text: true;
+}
+
+.dialog-pane > .header-panel .graphic-container {
+    -fx-padding: 0 12 0 0;
+}
+
+.dialog-pane > .content.label,
+.dialog-pane .content {
+    -fx-text-fill: #e4e1d5;
+    -fx-font-size: 17px;
+    -fx-padding: 14 18 8 18;
+}
+
+.dialog-pane > .button-bar > .container {
+    -fx-padding: 10 16 16 16;
+}
+
+.dialog-pane .button {
+    -fx-min-width: 108;
+    -fx-pref-height: 40;
+}
+
+.dialog-pane .button:default {
+    -fx-background-color: linear-gradient(to bottom, #35c4a5 0%, #22a58b 45%, #1a8571 100%);
+    -fx-text-fill: #07100e;
+}
+
+.dialog-pane .button:default:hover {
+    -fx-background-color: linear-gradient(to bottom, #4ee0c0 0%, #2cc0a2 45%, #21a48c 100%);
+}
+
+.dialog-pane .graphic-container .image-view {
+    -fx-effect: dropshadow(gaussian, rgba(47,240,200,0.5), 10, 0.3, 0, 0);
+}
+
+.dialog-pane .button.danger,
+.dialog-pane .button.danger:default {
+    -fx-background-color: linear-gradient(to bottom, #cf5f58 0%, #b04740 45%, #8d3730 100%);
+    -fx-text-fill: #fdf3ee;
+}
+
+.dialog-pane .button.danger:hover {
+    -fx-background-color: linear-gradient(to bottom, #e07168 0%, #c2564e 45%, #9d423a 100%);
+}
+/* Значения в окне настроек: плотнее, чтобы длинные технические строки влезали. */
+.settings-value {
+    -fx-font-size: 15px;
+}
+/* Три кнопки в панели деталей должны помещаться в одну строку. */
+.compact {
+    -fx-font-size: 14px;
+    -fx-padding: 5 8 5 8;
+}

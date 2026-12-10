@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            styleClass="app-root">
+
+    <top>
+        <VBox spacing="0">
+            <HBox alignment="CENTER_LEFT" styleClass="app-header">
+                <ImageView fitWidth="44" fitHeight="44" preserveRatio="true" smooth="false">
+                    <image>
+                        <Image url="@img/icon-enderchest.png"/>
+                    </image>
+                </ImageView>
+                <VBox spacing="2">
+                    <Label text="EnderChest" styleClass="brand-small"/>
+                    <Label text="хранилище паролей" styleClass="footer-label"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="userLabel" styleClass="badge"/>
+                <Button text="Настройки защиты" styleClass="ghost" onAction="#handleOpenSettings"/>
+                <Button text="Выйти" styleClass="danger" onAction="#handleLogout"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" styleClass="toolbar">
+                <TextField fx:id="searchField" promptText="Поиск: сервис, логин, URL или заметка"
+                           styleClass="search-field" HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="modeFilter" prefWidth="220"/>
+                <Button text="Добавить" styleClass="primary" onAction="#handleAdd"/>
+                <Button text="Изменить" onAction="#handleEdit"/>
+                <Button text="Удалить" styleClass="danger" onAction="#handleDelete"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="14" style="-fx-padding: 14 18 14 18;">
+
+            <VBox spacing="8" styleClass="inventory-pane" HBox.hgrow="ALWAYS">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="ХРАНИЛИЩЕ" styleClass="panel-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="countLabel" styleClass="muted"/>
+                </HBox>
+
+                <Label fx:id="placeholderLabel" styleClass="hint-label"
+                       text="Сундук пуст. Нажмите «Добавить», чтобы положить первую запись."
+                       wrapText="true"/>
+
+                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" hbarPolicy="NEVER">
+                    <FlowPane fx:id="entryGrid" styleClass="inventory-grid" hgap="8" vgap="8"/>
+                </ScrollPane>
+            </VBox>
+
+            <VBox spacing="12" styleClass="details-pane" prefWidth="420" minWidth="380">
+                <VBox spacing="4">
+                    <Label fx:id="detailService" text="Выберите запись" styleClass="detail-title"
+                           wrapText="true"/>
+                    <Label fx:id="detailMode" styleClass="muted" wrapText="true"/>
+                </VBox>
+
+                <GridPane hgap="10" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="86"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <Label text="Логин" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <Label fx:id="detailLogin" styleClass="detail-value" wrapText="true"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Адрес" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <Label fx:id="detailUrl" styleClass="detail-value" wrapText="true"
+                           GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label text="Создано" styleClass="field-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <Label fx:id="detailCreated" styleClass="detail-value"
+                           GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label text="Изменено" styleClass="field-label" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <Label fx:id="detailUpdated" styleClass="detail-value"
+                           GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                </GridPane>
+
+                <VBox spacing="6">
+                    <Label text="Пароль" styleClass="field-label"/>
+                    <TextField fx:id="detailPassword" editable="false" styleClass="secret-field"/>
+                    <HBox spacing="8" alignment="CENTER_LEFT">
+                        <Button fx:id="revealButton" text="Показать" styleClass="ghost, compact"
+                                onAction="#handleReveal"/>
+                        <Button fx:id="copyButton" text="Копировать" styleClass="ghost, compact"
+                                onAction="#handleCopy"/>
+                        <Button fx:id="verifyButton" text="Проверить" styleClass="ghost, compact"
+                                onAction="#handleVerify"/>
+                    </HBox>
+                    <Label fx:id="detailHint" styleClass="hint-label" wrapText="true"/>
+                </VBox>
+
+                <VBox spacing="6" VBox.vgrow="ALWAYS">
+                    <Label text="Комментарий" styleClass="field-label"/>
+                    <TextArea fx:id="detailNotes" editable="false" wrapText="true" VBox.vgrow="ALWAYS"
+                              prefRowCount="4"/>
+                </VBox>
+            </VBox>
+        </HBox>
+    </center>
+
+    <bottom>
+        <HBox styleClass="status-bar" alignment="CENTER_LEFT" spacing="8">
+            <Label text="Данные хранятся локально в SQLite — AES-256-GCM — рекомендуемый режим"
+                   styleClass="footer-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Ctrl+N добавить — Ctrl+F поиск — Ctrl+L выход" styleClass="footer-label"/>
+        </HBox>
+    </bottom>
+</BorderPane>

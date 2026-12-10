@@ -1,0 +1,50 @@
+@startuml EnderChest-save-entry
+' Диаграмма деятельности: сохранение записи с выбором режима хранения.
+skinparam dpi 120
+skinparam defaultFontName "Segoe UI"
+skinparam shadowing false
+skinparam activityBorderThickness 1
+
+start
+:Пользователь нажимает «Добавить»;
+:MainController открывает форму\nEntryFormController;
+:Ввод сервиса, логина, пароля,\nURL, комментария и режима;
+:Нажатие «Сохранить»;
+
+if (Валидация пройдена?) then (нет)
+    :ValidationException;
+    :Показать сообщение об ошибке\n(Dialogs.error);
+    stop
+else (да)
+endif
+
+:Построить VaultEntryDraft;
+
+if (Режим хранения?) then (PLAIN)
+    :Пароль без изменений;
+elseif (BASE64)
+    :Base64.encode(пароль);
+elseif (MD5)
+    :Соль = SecureRandom;
+    :MD5(соль + пароль);
+elseif (FEISTEL)
+    :Ключ = PBKDF2(мастер-пароль, домен. соль);
+    :Feistel-CBC + PKCS#7;
+elseif (PBKDF2)
+    :Соль = SecureRandom;
+    :PBKDF2-HMAC-SHA256\n(120 000 итераций);
+else (AES-256-GCM)
+    :Ключ = PBKDF2(мастер-пароль, домен. соль);
+    :nonce = SecureRandom(12 байт);
+    :AES-256-GCM\nAAD — контекст пользователя;
+endif
+
+:ProtectedValue (data, salt, nonce);
+:VaultService.create(draft);
+:VaultRepository.save(entry);
+:INSERT в SQLite через JDBC;
+:Обновить таблицу и счётчик записей;
+:Показать уведомление «Запись добавлена»;
+stop
+
+@enduml

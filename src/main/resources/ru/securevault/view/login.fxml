@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           styleClass="auth-root"
+           alignment="CENTER">
+
+    <VBox maxWidth="440" maxHeight="-Infinity" spacing="18">
+
+        <HBox alignment="CENTER_LEFT" spacing="14">
+            <ImageView fitWidth="64" fitHeight="64" preserveRatio="true" smooth="false">
+                <image>
+                    <Image url="@img/icon-enderchest.png"/>
+                </image>
+            </ImageView>
+            <VBox spacing="4">
+                <Label text="EnderChest" styleClass="brand"/>
+                <Label text="Менеджер паролей" styleClass="muted"/>
+            </VBox>
+        </HBox>
+
+        <VBox spacing="14" styleClass="card">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="ВХОД В ХРАНИЛИЩЕ" styleClass="section-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="v1.0" styleClass="footer-label"/>
+            </HBox>
+
+            <VBox spacing="5">
+                <Label text="Логин" styleClass="field-label"/>
+                <TextField fx:id="usernameField" promptText="например, alice" onAction="#handleLogin"/>
+            </VBox>
+
+            <VBox spacing="5">
+                <Label text="Мастер-пароль" styleClass="field-label"/>
+                <PasswordField fx:id="passwordField" promptText="Мастер-пароль" onAction="#handleLogin"/>
+            </VBox>
+
+            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" managed="false" visible="false"/>
+
+            <Button fx:id="loginButton" text="ВОЙТИ" maxWidth="Infinity" styleClass="primary, wide"
+                    onAction="#handleLogin"/>
+
+            <HBox alignment="CENTER" spacing="6">
+                <Label text="Нет аккаунта?" styleClass="muted"/>
+                <Button text="Создать аккаунт" styleClass="link" onAction="#handleOpenRegister"/>
+            </HBox>
+
+            <Label fx:id="versionLabel" maxWidth="Infinity" alignment="CENTER" styleClass="footer-label"/>
+        </VBox>
+
+        <Label text="Данные не покидают компьютер"
+               maxWidth="Infinity" alignment="CENTER" styleClass="footer-label"/>
+    </VBox>
+</StackPane>
