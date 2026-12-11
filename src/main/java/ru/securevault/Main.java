@@ -23,7 +23,7 @@ public final class Main {
             Запускайте приложение из папки дистрибутива, где рядом с JAR лежит каталог lib/:
                 EnderChest.bat            (Windows)
                 ./EnderChest.sh           (Linux, macOS)
-                java -jar EnderChest-1.0.0.jar
+                java -jar EnderChest-1.0.1.jar
             """;
 
     /**

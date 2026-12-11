@@ -10,11 +10,11 @@
 | Сборка | `gradlew.bat build` — **BUILD SUCCESSFUL** |
 | Тесты | **144 теста, 16 тестовых классов, 0 падений, 0 пропусков** |
 | Java | 21 LTS (Microsoft OpenJDK 21.0.13.1) |
-| Запуск | `java -jar build/libs/EnderChest-1.0.0.jar` |
+| Запуск | `java -jar build/libs/EnderChest-1.0.1.jar` |
 | Документация | `build/docs/javadoc/index.html` |
 | UML | `docs/diagrams/*.png` (+ исходники `*.puml`) |
 | Репозиторий | https://github.com/Seinydp/enderchest-password-manager |
-| Готовая сборка | [Release v1.0.0 — EnderChest-1.0.0.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0) |
+| Готовая сборка | [Release v1.0.1 — EnderChest-1.0.1.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1) |
 
 ---
 
@@ -70,7 +70,7 @@ gradlew.bat run                        :: запуск из исходников
 ### 3.2. Запуск собранного приложения
 
 ```bat
-java -jar build\libs\EnderChest-1.0.0.jar
+java -jar build\libs\EnderChest-1.0.1.jar
 ```
 
 Манифест JAR содержит `Main-Class: ru.securevault.Main` и `Class-Path`, указывающий на
@@ -79,7 +79,7 @@ java -jar build\libs\EnderChest-1.0.0.jar
 
 ```bat
 cd %TEMP%
-java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.0.jar
+java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.1.jar
 ```
 
 Рядом с JAR обязательны каталоги `lib/` (SQLite и Log4j2) и `lib-win/` (JavaFX текущей
@@ -89,7 +89,7 @@ java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.0.jar
 База данных и журналы создаются автоматически:
 
 * БД: `~/.securevault/securevault.db` (путь можно переопределить:
-  `java "-Dsecurevault.database.path=D:\path\vault.db" -jar build\libs\EnderChest-1.0.0.jar`);
+  `java "-Dsecurevault.database.path=D:\path\vault.db" -jar build\libs\EnderChest-1.0.1.jar`);
 * журнал: `~/.securevault/logs/securevault.log`.
 
 ### 3.3. Готовый дистрибутив
@@ -98,7 +98,7 @@ java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.0.jar
 
 ```
 build/dist/EnderChest/
-├── EnderChest-1.0.0.jar
+├── EnderChest-1.0.1.jar
 ├── lib/                SQLite JDBC, Log4j2 (общие библиотеки)
 ├── lib-win/            JavaFX для Windows
 ├── lib-linux/          JavaFX для Linux (x86-64)
@@ -107,7 +107,7 @@ build/dist/EnderChest/
 ├── EnderChest.bat      запуск для Windows
 ├── EnderChest.sh       запуск для Linux и macOS (выбирает каталог по uname)
 └── README.txt
-build/dist/EnderChest-1.0.0.zip   — тот же каталог архивом (≈45 МБ)
+build/dist/EnderChest-1.0.1.zip   — тот же каталог архивом (≈45 МБ)
 ```
 
 Дистрибутив **универсальный**: один архив работает на Windows, Linux и macOS (Intel и
@@ -115,8 +115,8 @@ Apple Silicon). Сценарий `EnderChest.sh` определяет систе
 нужный каталог `lib-*`, `EnderChest.bat` использует `lib-win`. Скрипты переходят в свой
 каталог, поэтому запускаются из любого места.
 
-Готовый архив без сборки: [Release v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0)
-(`EnderChest-1.0.0.zip` — собран на Windows, поэтому содержит только Windows-библиотеки
+Готовый архив без сборки: [Release v1.0.1](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1)
+(`EnderChest-1.0.1.zip` — собран на Windows, поэтому содержит только Windows-библиотеки
 JavaFX; универсальный архив появляется командой `dist` и будет опубликован в следующем
 релизе).
 
@@ -134,7 +134,7 @@ push и pull request задача `build` выполняется на **ubuntu-l
 **`Vault!Master1`**, содержащая 7 записей во всех шести режимах:
 
 ```bat
-java "-Dsecurevault.database.path=build\demo\securevault.db" -jar build\libs\EnderChest-1.0.0.jar
+java "-Dsecurevault.database.path=build\demo\securevault.db" -jar build\libs\EnderChest-1.0.1.jar
 ```
 
 ---
@@ -312,7 +312,7 @@ ru.securevault
 
 ### 7.3. Ручной сквозной прогон собранного JAR
 
-Выполнен на `build/libs/EnderChest-1.0.0.jar` с базой `build/demo/securevault.db`:
+Выполнен на `build/libs/EnderChest-1.0.1.jar` с базой `build/demo/securevault.db`:
 
 1. запуск из каталога `%TEMP%` — манифест `Class-Path` подхватил зависимости, открылось окно входа;
 2. вход `alice` / `Vault!Master1` — хранилище с инвентарём из 7 записей, первая выбрана автоматически,
@@ -334,7 +334,7 @@ ru.securevault
     и обработчики сохранены.
 
 Итог: `gradlew.bat clean build` — **BUILD SUCCESSFUL**, 144 теста зелёные,
-`build/libs/EnderChest-1.0.0.jar` (490 КБ) запускается и работает.
+`build/libs/EnderChest-1.0.1.jar` (490 КБ) запускается и работает.
 
 ---
 ## 8. Тестирование
@@ -392,7 +392,7 @@ gradlew.bat test
 ```
 cursach/
 ├── build.gradle                  скрипт сборки (Java 21, JavaFX, JAR, javadocHtml)
-├── settings.gradle               имя проекта: EnderChest (JAR — EnderChest-1.0.0.jar)
+├── settings.gradle               имя проекта: EnderChest (JAR — EnderChest-1.0.1.jar)
 ├── gradle.properties             параметры JVM демона Gradle
 ├── gradlew, gradlew.bat, gradle/ wrapper
 ├── .gitignore                   build/, .gradle/, *.db и прочие локальные файлы

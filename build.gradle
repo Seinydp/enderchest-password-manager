@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'ru.securevault'
-version = '1.0.0'
+version = '1.0.1'
 description = 'EnderChest - Minecraft-inspired password manager (JavaFX + SQLite)'
 
 repositories {
@@ -130,7 +130,7 @@ tasks.register('javadocHtml', Exec) {
                     '-quiet',
                     '-locale', 'ru_RU',
                     '-windowtitle', 'EnderChest 1.0.0 — API',
-                    '-doctitle', 'EnderChest 1.0.0 — документация API',
+                    '-doctitle', 'EnderChest 1.0.1 — документация API',
                     '-d', 'build/docs/javadoc',
                     '-sourcepath', 'src/main/java',
                     '-subpackages', 'ru.securevault',
