@@ -14,7 +14,7 @@
 | Документация | `build/docs/javadoc/index.html` |
 | UML | `docs/diagrams/*.png` (+ исходники `*.puml`) |
 | Репозиторий | https://github.com/Seinydp/enderchest-password-manager |
-| Готовая сборка | [Release v1.0.1 — EnderChest-1.0.1.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1) |
+| Готовая сборка | [Release v1.0.1 — EnderChest-1.0.1-universal.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1) (Windows, Linux, macOS) |
 
 ---
 
@@ -116,9 +116,10 @@ Apple Silicon). Сценарий `EnderChest.sh` определяет систе
 каталог, поэтому запускаются из любого места.
 
 Готовый архив без сборки: [Release v1.0.1](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1)
-(`EnderChest-1.0.1.zip` — собран на Windows, поэтому содержит только Windows-библиотеки
-JavaFX; универсальный архив появляется командой `dist` и будет опубликован в следующем
-релизе).
+(`EnderChest-1.0.1-universal.zip` — Windows, Linux и macOS, включая Apple Silicon; внутри
+`EnderChest-1.0.1.jar` и библиотеки всех четырёх платформ). Первая сборка
+[v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0)
+содержала только библиотеки Windows.
 
 ### 3.4. Проверка на разных платформах
 
