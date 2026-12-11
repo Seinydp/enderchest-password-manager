@@ -8,13 +8,13 @@
 | Параметр | Значение |
 |---|---|
 | Сборка | `gradlew.bat build` — **BUILD SUCCESSFUL** |
-| Тесты | **144 теста, 16 тестовых классов, 0 падений, 0 пропусков** |
-| Java | 21 LTS (Microsoft OpenJDK 21.0.13.1) |
-| Запуск | `java -jar build/libs/EnderChest-1.0.1.jar` |
+| Тесты | **158 тестов, 17 тестовых классов, 0 падений, 0 пропусков** |
+| Java | 21 или новее, достаточно JRE (проверено на 21.0.13.1) |
+| Запуск | `EnderChest.bat` (Windows), `./EnderChest.sh` (Linux, macOS), вручную `java -jar EnderChest-1.0.2.jar` |
 | Документация | `build/docs/javadoc/index.html` |
 | UML | `docs/diagrams/*.png` (+ исходники `*.puml`) |
 | Репозиторий | https://github.com/Seinydp/enderchest-password-manager |
-| Готовая сборка | [Release v1.0.1 — EnderChest-1.0.1-universal.zip](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1) (Windows, Linux, macOS) |
+| Готовая сборка | [Release v1.0.2](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.2): `EnderChest-1.0.2-universal.tar.gz` и `.zip` (Windows, Linux, macOS) |
 
 ---
 
@@ -48,94 +48,156 @@
 
 ## 3. Сборка и запуск
 
-### 3.1. Сборка
+### 3.1. Требования
+
+Для запуска готового дистрибутива нужна **Java 21 или новее**; полноценный JDK не
+обязателен — достаточно JRE. Команды установки:
+
+| Система | Команда |
+|---|---|
+| Windows | `winget install EclipseAdoptium.Temurin.21.JRE` |
+| Arch / Omarchy | `sudo pacman -S jdk21-openjdk` |
+| Debian / Ubuntu | `sudo apt install openjdk-21-jre` |
+| Fedora | `sudo dnf install java-21-openjdk` |
+| macOS | `brew install openjdk@21` |
+
+Проверить установку: `java -version` — в выводе должно быть `21` или больше.
+Для сборки из исходников дополнительно нужен JDK 21 (Gradle-плагин JavaFX работает
+и на JRE, но компилятор берётся из JDK).
+
+### 3.2. Сборка
 
 ```bat
 gradlew.bat clean build
 ```
 
-Задача `build` выполняет: компиляцию, **144 теста**, сборку исполняемого JAR,
-копирование runtime-зависимостей в `build/libs/lib` и `build/libs/lib-<платформа>`,
-**универсальный дистрибутив `build/dist/EnderChest` (+ zip)** и генерацию JavaDoc HTML.
+Задача `build` выполняет: компиляцию, **158 тестов**, сборку исполняемого JAR,
+копирование runtime-зависимостей в `build/libs/lib`, **универсальный дистрибутив
+`build/dist/EnderChest`**, два архива (`-universal.zip` и `-universal.tar.gz`) и
+генерацию JavaDoc HTML.
 
 Отдельные задачи:
 
 ```bat
 gradlew.bat test                       :: только тесты
 gradlew.bat javadocHtml                :: только JavaDoc HTML (build/docs/javadoc)
-gradlew.bat dist                       :: только дистрибутив (build/dist/EnderChest + zip)
+gradlew.bat dist                       :: каталог дистрибутива build/dist/EnderChest
+gradlew.bat universalZip               :: архив zip этого каталога
+gradlew.bat universalTar               :: архив tar.gz этого каталога
 gradlew.bat run                        :: запуск из исходников (JavaFX-плагин)
 ```
 
-### 3.2. Запуск собранного приложения
+### 3.3. Запуск
+
+Три равноправных способа, все работают **из любого рабочего каталога**:
 
 ```bat
-java -jar build\libs\EnderChest-1.0.1.jar
+EnderChest.bat                                         :: Windows
+./EnderChest.sh                                        :: Linux, macOS (или: sh EnderChest.sh)
+java -jar build\dist\EnderChest\EnderChest-1.0.2.jar  :: вручную
 ```
 
-Манифест JAR содержит `Main-Class: ru.securevault.Main` и `Class-Path`, указывающий на
-каталоги `lib/` и `lib-<платформа>` рядом с JAR, поэтому приложение запускается **из любого
-рабочего каталога** (проверено запуском из `%TEMP%`):
+Скрипты переходят в свой каталог, находят Java (`JAVA_HOME`, затем `PATH`), проверяют
+версию и запускают JAR; при отсутствии Java печатают команды установки из раздела 3.1.
+
+**Как устроен запуск.** В манифесте JAR остались только общие библиотеки из `lib/`
+(SQLite JDBC, Log4j2). JavaFX туда не попадает: его нативные библиотеки различаются
+между системами, и «универсальный» class-path загрузил бы чужой код. Класс
+`ru.securevault.Main` (Main-Class) определяет `os.name`/`os.arch`, находит рядом с JAR
+каталог `lib-win`, `lib-linux`, `lib-mac` или `lib-mac-aarch64` и перезапускает приложение
+в дочерней JVM:
 
 ```bat
-cd %TEMP%
-java -jar C:\путь\build\dist\EnderChest\EnderChest-1.0.1.jar
+java --module-path lib-linux --add-modules javafx.controls,javafx.fxml ^
+     -cp EnderChest-1.0.2.jar:lib/* ru.securevault.AppMain
 ```
 
-Рядом с JAR обязательны каталоги `lib/` (SQLite и Log4j2) и `lib-win/` (JavaFX текущей
-платформы). Если JavaFX не найден, приложение не показывает стектрейс, а печатает подсказку
-«запускайте из папки с lib/» и завершается с кодом 1.
+Отсюда два следствия: `java -jar` работает одинаково на всех поддерживаемых системах, а
+предупреждение `Unsupported JavaFX configuration: classes were loaded from unnamed module`
+исчезает — JavaFX приходит модулями. Если JavaFX уже есть в class-path (IDE, `gradlew run`),
+приложение стартует в текущем процессе без перезапуска. При убийстве лаунчера дочерний
+процесс завершается вместе с ним (shutdown hook).
+
+Если Java старше 21 или каталог `lib-*` рядом с JAR отсутствует, лаунчер печатает
+понятное сообщение (какая система определена, какие каталоги найдены) и завершается
+с кодом 1, без стектрейса.
 
 База данных и журналы создаются автоматически:
 
 * БД: `~/.securevault/securevault.db` (путь можно переопределить:
-  `java "-Dsecurevault.database.path=D:\path\vault.db" -jar build\libs\EnderChest-1.0.1.jar`);
+  `java "-Dsecurevault.database.path=D:\path\vault.db" -jar EnderChest-1.0.2.jar`);
 * журнал: `~/.securevault/logs/securevault.log`.
 
-### 3.3. Готовый дистрибутив
+### 3.4. Готовый дистрибутив
 
-`gradlew.bat dist` собирает папку, которую можно просто скопировать и запустить:
+`gradlew.bat dist` собирает каталог, который можно скопировать и запустить, а задачи
+`universalZip` и `universalTar` упаковывают его в два архива с одинаковым содержимым:
 
 ```
 build/dist/EnderChest/
-├── EnderChest-1.0.1.jar
+├── EnderChest-1.0.2.jar
 ├── lib/                SQLite JDBC, Log4j2 (общие библиотеки)
 ├── lib-win/            JavaFX для Windows
 ├── lib-linux/          JavaFX для Linux (x86-64)
 ├── lib-mac/            JavaFX для macOS (Intel)
 ├── lib-mac-aarch64/    JavaFX для macOS (Apple Silicon)
-├── EnderChest.bat      запуск для Windows
-├── EnderChest.sh       запуск для Linux и macOS (выбирает каталог по uname)
+├── EnderChest.bat      запуск для Windows (окончания строк CRLF)
+├── EnderChest.sh       запуск для Linux и macOS (окончания строк LF, режим 755)
 └── README.txt
-build/dist/EnderChest-1.0.1.zip   — тот же каталог архивом (≈45 МБ)
+build/dist/EnderChest-1.0.2-universal.zip     — тот же каталог архивом (≈45 МБ)
+build/dist/EnderChest-1.0.2-universal.tar.gz  — он же для Linux и macOS
 ```
 
-Дистрибутив **универсальный**: один архив работает на Windows, Linux и macOS (Intel и
-Apple Silicon). Сценарий `EnderChest.sh` определяет систему через `uname` и подставляет
-нужный каталог `lib-*`, `EnderChest.bat` использует `lib-win`. Скрипты переходят в свой
-каталог, поэтому запускаются из любого места.
+Архивы собираются штатными задачами `Zip` и `Tar`, поэтому права в них сохраняются:
+`EnderChest.sh` записан с режимом `rwxr-xr-x`, остальные файлы — `rw-r--r--`, каталоги —
+`rwxr-xr-x`. **На Linux и macOS скачивайте `.tar.gz`**: при распаковке zip права иногда
+теряются, и тогда нужен `chmod +x EnderChest.sh` либо запуск `sh EnderChest.sh`.
 
-Готовый архив без сборки: [Release v1.0.1](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1)
-(`EnderChest-1.0.1-universal.zip` — Windows, Linux и macOS, включая Apple Silicon; внутри
-`EnderChest-1.0.1.jar` и библиотеки всех четырёх платформ). Первая сборка
-[v1.0.0](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.0)
-содержала только библиотеки Windows.
+Готовый архив без сборки: [Release v1.0.2](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.2)
+(`EnderChest-1.0.2-universal.tar.gz` и `.zip` — Windows, Linux и macOS, включая Apple
+Silicon; внутри `EnderChest-1.0.2.jar` и библиотеки всех четырёх платформ).
+Релиз [v1.0.1](https://github.com/Seinydp/enderchest-password-manager/releases/tag/v1.0.1)
+содержал ошибку упаковки: в манифесте был жёстко прописан `lib-win`, а `EnderChest.sh`
+попадал в архив без бита исполнения, поэтому на Linux и macOS он не запускался. Для
+Linux и macOS используйте v1.0.2.
 
-### 3.4. Проверка на разных платформах
+### 3.5. Linux и macOS: Wayland, XWayland, кэш JavaFX
+
+JavaFX 21 рисует окно через X11. На Wayland-сессиях (Hyprland, Sway, GNOME Wayland,
+KDE Plasma Wayland) приложение работает через **XWayland**:
+
+* нужен пакет `xorg-xwayland` (Arch: `sudo pacman -S xorg-xwayland`; Debian/Ubuntu:
+  `sudo apt install xwayland`; Fedora: `sudo dnf install xorg-xwayland`);
+* переменная `DISPLAY` должна быть задана — её выставляет сам композитор, когда XWayland
+  запущен. Если `XDG_SESSION_TYPE=wayland`, а `DISPLAY` пуст, `EnderChest.sh` печатает
+  подсказку об этом и всё равно пробует запустить приложение;
+* JavaFX распаковывает нативные библиотеки в `~/.openjfx/cache` — каталог должен быть
+  доступен на запись. В песочницах с read-only `HOME` (или при запуске от другого
+  пользователя) задайте `-Djava.io.tmpdir` и доступный `HOME`, иначе JavaFX не сможет
+  подготовить библиотеки.
+
+На X11-сессиях и в Windows дополнительных действий не требуется.
+
+### 3.6. Проверка на разных платформах
 
 В репозитории настроен GitHub Actions (`.github/workflows/build.yml`): при каждом
 push и pull request задача `build` выполняется на **ubuntu-latest**, **windows-latest** и
-**macos-latest** с JDK 21 (Temurin). На каждом прогоне запускаются все 144 теста,
-собирается дистрибутив и JavaDoc, а отчёты JUnit и архив дистрибутива прикладываются
+**macos-latest** с JDK 21 (Temurin). На каждом прогоне запускаются все 158 тестов,
+собирается дистрибутив и JavaDoc, а отчёты JUnit и архивы дистрибутива прикладываются
 к прогону как артефакты. Это единственный способ проверить macOS без собственного Mac.
 
-### 3.5. Демонстрационные данные 
+Дополнительно запуск проверялся на Linux (контейнер Debian с JDK 21, Xvfb вместо
+XWayland) и на Windows 11: `java -jar` из постороннего каталога, `./EnderChest.sh`,
+закрытие окна с кодом 0, отсутствие предупреждения про unnamed module.
+Реальная проверка на Arch/Hyprland — на стороне пользователя.
+
+### 3.7. Демонстрационные данные
 
 В каталоге `build/demo` лежит база с пользователем **alice** и мастер-паролем
 **`Vault!Master1`**, содержащая 7 записей во всех шести режимах:
 
 ```bat
-java "-Dsecurevault.database.path=build\demo\securevault.db" -jar build\libs\EnderChest-1.0.1.jar
+java "-Dsecurevault.database.path=build\demo\securevault.db" -jar build\dist\EnderChest\EnderChest-1.0.2.jar
 ```
 
 ---
@@ -313,7 +375,9 @@ ru.securevault
 
 ### 7.3. Ручной сквозной прогон собранного JAR
 
-Выполнен на `build/libs/EnderChest-1.0.1.jar` с базой `build/demo/securevault.db`:
+Выполнен на `build/libs/EnderChest-1.0.1.jar` с базой `build/demo/securevault.db`
+(сборка 1.0.1; в 1.0.2 изменены только запуск, упаковка и документация — интерфейс,
+криптография и схема БД те же):
 
 1. запуск из каталога `%TEMP%` — манифест `Class-Path` подхватил зависимости, открылось окно входа;
 2. вход `alice` / `Vault!Master1` — хранилище с инвентарём из 7 записей, первая выбрана автоматически,
@@ -334,7 +398,7 @@ ru.securevault
 10. дерево интерфейса проверено через UI Automation: кнопки и поля доступны, `fx:id`
     и обработчики сохранены.
 
-Итог: `gradlew.bat clean build` — **BUILD SUCCESSFUL**, 144 теста зелёные,
+Итог (сборка 1.0.1): `gradlew.bat clean build` — **BUILD SUCCESSFUL**, 144 теста зелёные,
 `build/libs/EnderChest-1.0.1.jar` (490 КБ) запускается и работает.
 
 ---
@@ -344,7 +408,7 @@ ru.securevault
 gradlew.bat test
 ```
 
-144 теста, 0 падений, 0 пропусков (24 с). Отчёт:
+158 тестов, 0 падений, 0 пропусков (≈18 с суммарно по отчётам JUnit). Отчёт:
 `build/reports/tests/test/index.html`.
 
 | Тестовый класс | Тестов | Что проверяется |
@@ -365,6 +429,7 @@ gradlew.bat test
 | `config.LoggingConfigTest` | 2 | конфигурация Log4j2, запись в файл |
 | `model.StorageModeTest` | 9 | коды, обратимость, названия, `fromCode` |
 | `integration.SecureVaultFlowTest` | 1 | сквозной сценарий: регистрация → CRUD → смена пароля |
+| `launcher.PlatformResolverTest` | 14 | выбор каталога JavaFX (Windows, Linux, macOS x64 и arm64), неподдерживаемые ОС и архитектуры, сборка команды дочерней JVM, разделитель class-path, пути с пробелами и кириллицей, минимальная версия Java, режим «JavaFX уже в class-path» |
 
 Все тесты работают на временных базах (`@TempDir`), мастер-пароль в тестах использует
 сниженное число итераций PBKDF2 для скорости.
@@ -373,9 +438,10 @@ gradlew.bat test
 
 ## 9. Документация
 
-* **JavaDoc HTML:** `build/docs/javadoc/index.html` (75 страниц, **включая приватные
-  методы**: задача передаёт javadoc флаг `-private` и проверку разметки
-  `-Xdoclint:all,-missing`; документация есть у всех 352 методов и конструкторов).
+* **JavaDoc HTML:** `build/docs/javadoc/index.html` — документация всех пакетов,
+  **включая приватные методы** (javadoc запускается с `-private` и проверкой разметки
+  `-Xdoclint:all,-missing`). JavaDoc есть у каждого метода и конструктора: это проверяет
+  `tools/Audit.java` — `WITHOUT JAVADOC: 0`, `BODY LONGER THAN 30 LINES: 0`.
   Собирается `gradlew.bat javadocHtml`. Штатная задача `javadoc` делегирует этой задаче:
   на путях с кириллицей Gradle/javadoc не могут прочитать свой argfile (см. раздел 11).
 * **Заметки о переоформлении интерфейса:** [docs/UI-REDESIGN-NOTES.md](docs/UI-REDESIGN-NOTES.md) — что изменено, что намеренно оставлено, результаты проверки.
@@ -392,8 +458,8 @@ gradlew.bat test
 
 ```
 cursach/
-├── build.gradle                  скрипт сборки (Java 21, JavaFX, JAR, javadocHtml)
-├── settings.gradle               имя проекта: EnderChest (JAR — EnderChest-1.0.1.jar)
+├── build.gradle                  скрипт сборки (Java 21, JavaFX, JAR, dist, zip/tar.gz, javadocHtml)
+├── settings.gradle               имя проекта: EnderChest (JAR — EnderChest-1.0.2.jar)
 ├── gradle.properties             параметры JVM демона Gradle
 ├── gradlew, gradlew.bat, gradle/ wrapper
 ├── .gitignore                   build/, .gradle/, *.db и прочие локальные файлы
@@ -403,7 +469,9 @@ cursach/
 ├── tools/Audit.java             проверка «JavaDoc у каждого метода, тело ≤ 30 строк»
 └── src/
     ├── main/java/ru/securevault/
-    │   ├── Main.java, SecureVaultApp.java
+    │   ├── Main.java               лаунчер: выбирает каталог JavaFX и запускает дочернюю JVM
+    │   ├── AppMain.java            точка входа JavaFX (Application.launch)
+    │   ├── SecureVaultApp.java
     │   ├── config/               AppConfig, LoggingConfig
     │   ├── controller/           AppContext, Login/Register/Main/EntryForm/Settings
     │   ├── crypto/               CryptoService, PasswordHasher, KeyDerivation,
@@ -411,6 +479,7 @@ cursach/
     │   │                         Base64Encoder, ProtectedValue
     │   ├── database/             DatabaseManager, DatabaseMigrator, TransactionWork
     │   ├── exception/            SecureVaultException + 7 наследников
+    │   ├── launcher/             LaunchMode, PlatformResolver (правила запуска)
     │   ├── model/                User, VaultEntry, VaultEntryDraft, StorageMode
     │   ├── repository/           UserRepository, VaultRepository
     │   ├── service/              AuthService, VaultService, ValidationService, Session
@@ -419,48 +488,81 @@ cursach/
     │   ├── config/application.properties
     │   └── ru/securevault/view/  login.fxml, register.fxml, main.fxml, css/app.css,
     │                             entry-form.fxml, settings.fxml, css/app.css
-    └── test/java/ru/securevault/ 16 тестовых классов + support/TestEnvironment
+    └── test/java/ru/securevault/ 17 тестовых классов + support/TestEnvironment
 ```
 
 
 ---
 
-## 11. Ограничения и известные особенности
+## 11. Модель безопасности и ограничения
+
+### 11.1. Что защищено
+
+Файл базы SQLite (`~/.securevault/securevault.db`) **не шифруется целиком** — это
+обычный файл, который можно скопировать. Защита работает на уровне полей и зависит от
+выбранного режима хранения записи:
+
+* в режимах **AES-256-GCM** и **шифр Фейстеля** пароль хранится зашифрованным; ключ
+  выводится из мастер-пароля через PBKDF2 (210 000 итераций, соль на пользователя) и
+  существует только в памяти во время сессии — на диске ключей нет;
+* целостность шифротекста AES-GCM проверяется тегом аутентификации, AAD привязывает
+  запись к её `uid`, поэтому подмена полей обнаруживается;
+* мастер-пароль в базе не хранится: только PBKDF2-хеш и соль.
+
+### 11.2. Что не защищено по замыслу
+
+1. **Режим «Открытый вид» (PLAIN)** хранит пароль открытым текстом — так задумано в
+   задании, интерфейс явно предупреждает об этом.
+2. **Base64** — кодирование, а не шифрование: значение восстанавливается без пароля.
+3. **MD5** — устаревший необратимый хеш: пароль не читается, но стойкость низкая,
+   поэтому для MD5 доступна только проверка пароля, без показа.
+4. **PBKDF2-режим** тоже необратим: пароль проверяется, но не восстанавливается.
+5. Пока приложение открыто, мастер-пароль и производные ключи находятся в памяти JVM;
+   защиты от вредоносного кода в том же процессе нет.
+6. **Проект учебный**: он демонстрирует механизмы защиты, но не рассчитан на хранение
+   реальных секретов.
+
+### 11.3. Ограничения реализации
 
 1. **Локальное хранение без синхронизации.** Одна база SQLite на пользователя ОС;
    многопользовательского режима и сетевого доступа нет (по заданию).
 2. **Мастер-пароль нельзя восстановить.** Хранится только PBKDF2-хеш; при утрате пароля
    записи в режимах AES-256-GCM и Фейстеля восстановить невозможно.
-3. **Режимы PLAIN/Base64/MD5/PBKDF2 не защищают секрет от чтения базы.** PLAIN и Base64
-   обратимы без пароля, MD5/PBKDF2 необратимы (пароль только проверяется). Это
-   осознанная часть учебного задания и явно показано в подсказках интерфейса.
-4. **PBKDF2 210 000 итераций** даёт заметную задержку входа (~0,2–0,5 с) — это плата за
+3. **PBKDF2 210 000 итераций** даёт заметную задержку входа (~0,2–0,5 с) — это плата за
    стойкость; число итераций настраивается в `application.properties`.
-5. **Путь проекта с кириллицей.** Windows + JDK 21: Gradle пишет argfile в системной
+4. **Путь проекта с кириллицей.** Windows + JDK 21: Gradle пишет argfile в системной
    кодировке, а javadoc читает его как UTF-8. Поэтому `gradle.properties` задаёт
    `-Dfile.encoding=windows-1251` для демона (иначе падают тесты), а JavaDoc собирается
    задачей `javadocHtml`, которая вызывает `javadoc` с относительными путями и без argfile.
    На пути без кириллицы ограничение не проявляется.
-6. **JAR немодульный.** JavaFX подключён через classpath, поэтому при запуске выводится
-   предупреждение `Unsupported JavaFX configuration: classes were loaded from unnamed
-   module`. На работу не влияет; модульный вариант потребовал бы `jlink`/`jpackage`.
-7. **JavaFX-окна не тестируются автотестами** (нет TestFX в задании): покрытие
+5. **JavaFX запускается в дочерней JVM.** JAR содержит только общие библиотеки в
+   `Class-Path`, а JavaFX подключается модулями из `lib-<платформа>`: так на каждой
+   системе загружается её собственный native-код и не возникает предупреждения
+   `classes were loaded from unnamed module`. Побочные эффекты: лаунчер запускает второй
+   процесс `java` (в диспетчере задач видно два процесса), а при убийстве лаунчера
+   дочерний процесс завершается через shutdown hook.
+6. **JavaFX-окна не тестируются автотестами** (нет TestFX в задании): покрытие
    бизнес-логики и БД — JUnit, интерфейс проверен ручным сквозным прогоном
    (вход, регистрация, CRUD через сервисы, поиск, показ пароля, настройки, выход).
-8. **Шифр Фейстеля — учебный**, 64-битный блок и 16 раундов не соответствуют промышленным
+7. **Шифр Фейстеля — учебный**, 64-битный блок и 16 раундов не соответствуют промышленным
    стандартам и приведены для демонстрации принципа построения блочных шифров.
-9. **Буфер обмена** очищается через 30 с, но ОС может сохранять историю буфера —
+8. **Буфер обмена** очищается через 30 с, но ОС может сохранять историю буфера —
    приложение не может этому воспрепятствовать.
-10. **Доменные строки криптографии сохранили историческое имя.** Константы
-    `SecureVault-KEK-v1`, `SecureVault-Feistel-Key-v1` и `SecureVault|v1|AES_GCM|uid=…`
-    участвуют в выводе ключей и в AAD, поэтому при ребрендинге они намеренно оставлены
-    без изменений: иначе перестали бы расшифровываться уже сохранённые записи. В
-    настройках защиты эти значения показываются как есть — это не недоделка, а
-    совместимость формата данных. Пакеты `ru.securevault.*`, имена классов и файл базы
-    `securevault.db` по той же причине тоже не переименовывались.
+9. **Доменные строки криптографии сохранили историческое имя.** Константы
+   `SecureVault-KEK-v1`, `SecureVault-Feistel-Key-v1` и `SecureVault|v1|AES_GCM|uid=…`
+   участвуют в выводе ключей и в AAD, поэтому при ребрендинге они намеренно оставлены
+   без изменений: иначе перестали бы расшифровываться уже сохранённые записи. В
+   настройках защиты эти значения показываются как есть — это не недоделка, а
+   совместимость формата данных. Пакеты `ru.securevault.*`, имена классов и файл базы
+   `securevault.db` по той же причине тоже не переименовывались.
+10. **Wayland.** JavaFX 21 работает через X11, поэтому на Hyprland, Sway, GNOME Wayland и
+    KDE Plasma Wayland нужен XWayland (`xorg-xwayland`) и заданная переменная `DISPLAY`.
+    Каталог `~/.openjfx/cache`, куда JavaFX распаковывает нативные библиотеки, должен быть
+    доступен на запись: в песочницах с read-only `HOME` приложение не стартует.
+11. **Требуется Java 21 или новее.** Лаунчер и сценарии запуска проверяют версию и
+    завершаются с кодом 1 и понятным сообщением, если она ниже.
 
 ---
-
 
 ## 12. Сторонние материалы
 
