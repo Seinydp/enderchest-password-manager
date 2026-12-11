@@ -48,6 +48,8 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: EnderChest-1.0.0-${{ matrix.os }}
-          path: build/dist/EnderChest-1.0.0.zip
-          if-no-files-found: ignore
+          # Имя архива зависит от версии проекта, поэтому путь задан шаблоном:
+          # иначе после смены версии артефакт молча перестаёт прикладываться.
+          name: EnderChest-dist-${{ matrix.os }}
+          path: build/dist/EnderChest-*.zip
+          if-no-files-found: error
