@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'ru.securevault'
-version = '1.0.1'
+version = '1.0.2'
 description = 'EnderChest - Minecraft-inspired password manager (JavaFX + SQLite)'
 
 repositories {
@@ -23,29 +23,17 @@ javafx {
     modules = ['javafx.controls', 'javafx.fxml']
 }
 
-// JavaFX поставляется отдельными JAR-файлами под каждую платформу. Дистрибутив
-// собирается универсальным: наборы для Windows, Linux, macOS (Intel) и macOS
-// (Apple Silicon) лежат в разных каталогах lib-<платформа>, а сценарии запуска
-// выбирают нужный каталог по операционной системе.
+// JavaFX поставляется отдельными JAR-файлами под каждую платформу, а нативные
+// библиотеки несовместимы между системами: положить их все в один class-path
+// нельзя. Поэтому дистрибутив хранит наборы в разных каталогах lib-<платформа>,
+// а JAR запускается лаунчером ru.securevault.Main: он определяет систему и
+// перезапускает приложение в дочерней JVM с --module-path на нужный каталог.
 def javafxVersion = '21.0.5'
 def javafxModules = ['javafx-base', 'javafx-graphics', 'javafx-controls', 'javafx-fxml']
 def javafxPlatforms = ['win', 'linux', 'mac', 'mac-aarch64']
 def javafxConfiguration = { String platform ->
     'javafx' + platform.split('-').collect { it.capitalize() }.join('')
 }
-// Платформа, на которой идёт сборка: её библиотеки попадают в Class-Path
-// манифеста, чтобы JAR запускался командой java -jar и на этой машине.
-def buildPlatform = {
-    def os = System.getProperty('os.name').toLowerCase()
-    def arch = System.getProperty('os.arch').toLowerCase()
-    if (os.contains('win')) {
-        return 'win'
-    }
-    if (os.contains('mac')) {
-        return arch.contains('aarch64') ? 'mac-aarch64' : 'mac'
-    }
-    return 'linux'
-}()
 
 dependencies {
     implementation 'org.xerial:sqlite-jdbc:3.46.1.3'
@@ -68,8 +56,10 @@ javafxPlatforms.each { platform ->
     }
 }
 
+// gradlew run использует JavaFX из плагина (module-path), поэтому точкой входа
+// служит AppMain, а не лаунчер Main.
 application {
-    mainClass = 'ru.securevault.Main'
+    mainClass = 'ru.securevault.AppMain'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -113,13 +103,12 @@ tasks.named('javadoc') {
 tasks.register('javadocHtml', Exec) {
     group = 'documentation'
     description = 'Генерирует JavaDoc HTML в build/docs/javadoc (включая приватные методы).'
-    dependsOn tasks.named('classes'), tasks.named('copyRuntimeLibs')
+    dependsOn tasks.named('classes')
     workingDir = projectDir
     def outputDir = layout.buildDirectory.dir('docs/javadoc').get().asFile
     doFirst {
         delete outputDir
-        def jars = fileTree(layout.buildDirectory.dir('libs/lib')) { include '*.jar' }
-                .files.collect { 'build/libs/lib/' + it.name }
+        def jars = configurations.compileClasspath.files.collect { it.absolutePath }
         def classpath = (['build/classes/java/main'] + jars).join(File.pathSeparator)
         commandLine(['javadoc',
                     '-encoding', 'UTF-8',
@@ -129,8 +118,8 @@ tasks.register('javadocHtml', Exec) {
                     '-Xdoclint:all,-missing',
                     '-quiet',
                     '-locale', 'ru_RU',
-                    '-windowtitle', 'EnderChest 1.0.0 — API',
-                    '-doctitle', 'EnderChest 1.0.1 — документация API',
+                    '-windowtitle', "EnderChest ${project.version} — API",
+                    '-doctitle', "EnderChest ${project.version} — документация API",
                     '-d', 'build/docs/javadoc',
                     '-sourcepath', 'src/main/java',
                     '-subpackages', 'ru.securevault',
@@ -140,37 +129,25 @@ tasks.register('javadocHtml', Exec) {
 
 // ---------------------------------------------------------------------------
 // Запускаемый JAR.
-// JavaFX поставляется отдельными платформенными JAR-файлами, поэтому рядом
-// с JAR кладётся каталог lib/ с полным набором runtime-зависимостей.
+//
+// В манифесте остаются ТОЛЬКО общие библиотеки из lib/: JavaFX туда попасть не
+// может, иначе на другой ОС загрузится чужой native-код. JavaFX подключается
+// лаунчером (ru.securevault.Main) через --module-path на lib-<платформа>.
 // ---------------------------------------------------------------------------
 tasks.register('copyRuntimeLibs', Copy) {
     group = 'distribution'
-    description = 'Копирует runtime-зависимости в build/libs/lib.'
+    description = 'Копирует общие runtime-зависимости в build/libs/lib.'
     from configurations.runtimeClasspath
+    exclude 'javafx-*'
     into layout.buildDirectory.dir('libs/lib')
-}
-
-// Рядом с каталогом lib/ создаётся lib-<платформа> с библиотеками JavaFX той
-// платформы, для которой собран JAR: на них ссылается Class-Path манифеста.
-tasks.register('copyPlatformLibs', Copy) {
-    group = 'distribution'
-    description = 'Копирует JavaFX текущей платформы в build/libs/lib-<платформа>.'
-    from configurations.runtimeClasspath
-    include 'javafx-*.jar'
-    into layout.buildDirectory.dir("libs/lib-${buildPlatform}")
 }
 
 tasks.named('jar') {
     archiveBaseName = 'EnderChest'
-    dependsOn tasks.named('copyPlatformLibs')
-    // Манифест описывает Class-Path на каталог lib/, поэтому JAR запускается
-    // командой java -jar без явного указания classpath.
     doFirst {
         def libraryEntries = configurations.runtimeClasspath.files
-                .collect { dependency ->
-                    def directory = dependency.name.startsWith('javafx-') ? "lib-${buildPlatform}" : 'lib'
-                    directory + '/' + dependency.name
-                }
+                .findAll { !it.name.startsWith('javafx-') }
+                .collect { 'lib/' + it.name }
                 .sort()
                 .join(' ')
         manifest.attributes(
@@ -185,20 +162,23 @@ tasks.named('jar') {
 // ---------------------------------------------------------------------------
 // Готовый к сдаче каталог: JAR, общие библиотеки в lib/, библиотеки JavaFX для
 // всех поддерживаемых платформ в lib-<платформа>, скрипты запуска, README.txt.
-// Дополнительно собирается zip-архив с тем же содержимым.
+//
+// Скрипты пишутся с явными окончаниями строк: .sh строго LF, .bat строго CRLF,
+// иначе на Linux сценарий падает с "bad interpreter: /bin/sh^M".
 // ---------------------------------------------------------------------------
+def endChestScript = { String template ->
+    template.replace('@VERSION@', project.version.toString()).replace('\r\n', '\n')
+}
+
 tasks.register('dist') {
     group = 'distribution'
-    description = 'Собирает build/dist/EnderChest (JAR, lib/, скрипты запуска) и zip-архив.'
+    description = 'Собирает build/dist/EnderChest: JAR, lib/, lib-<платформа>, скрипты, README.txt.'
     dependsOn tasks.named('jar'), tasks.named('copyRuntimeLibs')
 
-    def distRootDir = layout.buildDirectory.dir('dist')
     def distDir = layout.buildDirectory.dir('dist/EnderChest')
-    def archiveName = "EnderChest-${project.version}.zip"
     def jarName = "EnderChest-${project.version}.jar"
 
     doLast {
-        File distRoot = distRootDir.get().asFile
         File target = distDir.get().asFile
         delete target
         target.mkdirs()
@@ -220,58 +200,173 @@ tasks.register('dist') {
             }
         }
 
-        new File(target, 'EnderChest.bat').setText("""@echo off
-rem Запуск EnderChest: общие библиотеки в lib, JavaFX для Windows в lib-win.
-setlocal
-cd /d "%~dp0"
-java -cp "${jarName};lib\\*;lib-win\\*" ru.securevault.Main %*
-""", 'UTF-8')
-
-        new File(target, 'EnderChest.sh').setText("""#!/bin/sh
-# Запуск EnderChest: каталог с библиотеками JavaFX выбирается по системе.
-cd "\$(dirname "\$0")" || exit 1
-case "\$(uname -s)" in
-    Linux*)  platform=lib-linux ;;
-    Darwin*) case "\$(uname -m)" in
-                 arm64|aarch64) platform=lib-mac-aarch64 ;;
-                 *)             platform=lib-mac ;;
-             esac ;;
-    *)       platform="" ;;
+        String shell = endChestScript('''#!/bin/sh
+# EnderChest — локальный менеджер паролей.
+# Сценарий проверяет наличие Java 21 и запускает JAR из своего каталога,
+# поэтому работает при вызове из любой директории. Каталог вычисляется
+# средствами самого sh: dirname может отсутствовать при пустом PATH, а
+# сообщение об отсутствии Java должно выводиться и в этом случае.
+case "$0" in
+    */*) SCRIPT_DIR="${0%/*}" ;;
+    *)   SCRIPT_DIR="." ;;
 esac
-if [ -z "\$platform" ] || [ ! -d "\$platform" ]; then
-    echo "Не найдены библиотеки JavaFX для \$(uname -s) \$(uname -m)."
-    echo "Соберите проект на этой платформе: ./gradlew clean build"
+cd -- "$SCRIPT_DIR" || exit 1
+JAR="EnderChest-@VERSION@.jar"
+
+if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    JAVA="$JAVA_HOME/bin/java"
+elif command -v java >/dev/null 2>&1; then
+    JAVA="$(command -v java)"
+else
+    printf '%s\n' \
+        "EnderChest: Java не найдена. Нужна Java 21 или новее." \
+        "  Arch           sudo pacman -S jdk21-openjdk" \
+        "  Debian/Ubuntu  sudo apt install openjdk-21-jre" \
+        "  Fedora         sudo dnf install java-21-openjdk" \
+        "  macOS          brew install openjdk@21" >&2
     exit 1
 fi
-exec java -cp "${jarName}:lib/*:\$platform/*" ru.securevault.Main "\$@"
-""", 'UTF-8')
 
-        new File(target, 'README.txt').setText("""EnderChest 1.0.0 — локальный менеджер паролей.
+RAW_VERSION="$("$JAVA" -version 2>&1 | head -n 1)"
+VERSION="$(printf '%s' "$RAW_VERSION" | sed -n 's/.*version "\\([^"]*\\)".*/\\1/p')"
+if [ -z "$VERSION" ]; then
+    VERSION="$(printf '%s' "$RAW_VERSION" | sed -n 's/.*version \\([0-9][^ ]*\\).*/\\1/p')"
+fi
+MAJOR="${VERSION%%.*}"
+case "$MAJOR" in
+    ''|*[!0-9]*) MAJOR=0 ;;
+esac
+if [ "$MAJOR" = "1" ]; then
+    MAJOR="$(printf '%s' "$VERSION" | cut -d. -f2)"
+fi
+if [ "$MAJOR" -lt 21 ]; then
+    printf '%s\n' \
+        "EnderChest: нужна Java 21 или новее, найдена ${VERSION:-неизвестная версия}." \
+        "  Arch           sudo pacman -S jdk21-openjdk" \
+        "  Debian/Ubuntu  sudo apt install openjdk-21-jre" \
+        "  Fedora         sudo dnf install java-21-openjdk" \
+        "  macOS          brew install openjdk@21" >&2
+    exit 1
+fi
+
+if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] && [ -z "${DISPLAY:-}" ]; then
+    printf '%s\n' \
+        "EnderChest: сессия Wayland без X11-дисплея." \
+        "JavaFX 21 работает через XWayland: установите пакет xorg-xwayland и включите его," \
+        "либо войдите в X11-сессию, чтобы переменная DISPLAY была задана." >&2
+fi
+
+exec "$JAVA" -jar "$JAR" "$@"
+''')
+
+        String batch = endChestScript('''@echo off
+rem EnderChest - локальный менеджер паролей.
+rem Сценарий проверяет наличие Java 21 и запускает JAR из своего каталога.
+setlocal EnableExtensions
+cd /d "%~dp0"
+set "JAR=EnderChest-@VERSION@.jar"
+set "JAVA_EXE="
+if defined JAVA_HOME if exist "%JAVA_HOME%\\bin\\java.exe" set "JAVA_EXE=%JAVA_HOME%\\bin\\java.exe"
+if not defined JAVA_EXE for %%j in (java.exe) do if not defined JAVA_EXE set "JAVA_EXE=%%~$PATH:j"
+if not defined JAVA_EXE (
+    echo EnderChest: Java не найдена. Нужна Java 21 или новее.
+    echo Установите: winget install EclipseAdoptium.Temurin.21.JRE
+    exit /b 1
+)
+
+set "VERSION_FILE=%TEMP%\\enderchest-java-version.txt"
+"%JAVA_EXE%" -version > "%VERSION_FILE%" 2>&1
+set "JAVA_VERSION="
+for /f "tokens=3" %%v in ('findstr /i /c:"version" "%VERSION_FILE%"') do if not defined JAVA_VERSION set "JAVA_VERSION=%%~v"
+del "%VERSION_FILE%" >nul 2>nul
+set "JAVA_MAJOR="
+for /f "delims=." %%m in ("%JAVA_VERSION%") do set "JAVA_MAJOR=%%m"
+if "%JAVA_MAJOR%"=="1" for /f "tokens=2 delims=." %%m in ("%JAVA_VERSION%") do set "JAVA_MAJOR=%%m"
+for /f "delims=0123456789" %%x in ("%JAVA_MAJOR%") do set "JAVA_MAJOR="
+if not defined JAVA_MAJOR set "JAVA_MAJOR=0"
+if %JAVA_MAJOR% LSS 21 (
+    echo EnderChest: нужна Java 21 или новее, найдена %JAVA_VERSION%.
+    echo Установите: winget install EclipseAdoptium.Temurin.21.JRE
+    exit /b 1
+)
+
+"%JAVA_EXE%" -jar "%JAR%" %*
+exit /b %ERRORLEVEL%
+''')
+
+        String readme = endChestScript('''EnderChest @VERSION@ — локальный менеджер паролей (JavaFX + SQLite).
+Требуется Java 21 или новее (достаточно JRE).
+
 Запуск:
-  Windows   — EnderChest.bat
-  Linux     — ./EnderChest.sh
-  macOS     — ./EnderChest.sh
-  вручную   — java -cp "${jarName}:lib/*:lib-linux/*" ru.securevault.Main
+  Windows        EnderChest.bat
+  Linux, macOS   ./EnderChest.sh   (или: sh EnderChest.sh)
+  вручную        java -jar EnderChest-@VERSION@.jar
+
+Скрипты и JAR работают из любого каталога: JAR сам определяет систему и
+подключает нужный набор библиотек JavaFX через --module-path.
+
 Библиотеки:
   lib/              общие (SQLite JDBC, Log4j2)
   lib-win/          JavaFX для Windows
   lib-linux/        JavaFX для Linux (x86-64)
   lib-mac/          JavaFX для macOS (Intel)
   lib-mac-aarch64/  JavaFX для macOS (Apple Silicon)
-Нужен JDK 21 или новее. База данных создаётся в ~/.securevault/securevault.db.
-""", 'UTF-8')
 
-        File archive = new File(distRoot, archiveName)
-        delete archive
-        ant.zip(destfile: archive) {
-            fileset(dir: distRoot) {
-                include(name: 'EnderChest/**')
-            }
-        }
-        logger.lifecycle("Дистрибутив готов: {} (и {})", target, archive)
+На Wayland (Hyprland, Sway, GNOME Wayland) JavaFX 21 работает через XWayland:
+нужен пакет xorg-xwayland. Каталог ~/.openjfx/cache должен быть доступен на запись.
+База данных создаётся в ~/.securevault/securevault.db.
+''')
+
+        new File(target, 'EnderChest.sh').setBytes(shell.getBytes('UTF-8'))
+        new File(target, 'EnderChest.bat').setBytes(batch.replace('\n', '\r\n').getBytes('UTF-8'))
+        new File(target, 'README.txt').setBytes(readme.getBytes('UTF-8'))
+        logger.lifecycle("Дистрибутив готов: {}", target)
     }
 }
 
+// ---------------------------------------------------------------------------
+// Архивы дистрибутива.
+//
+// Собираются штатными задачами Zip и Tar вместо ant.zip: только они позволяют
+// задать права файлов. Иначе EnderChest.sh попадает в архив с режимом 644 и на
+// Linux не запускается до ручного chmod.
+// ---------------------------------------------------------------------------
+def archivePermissions = { details ->
+    if (details.directory) {
+        details.mode = 0755
+    } else if (details.name.endsWith('.sh')) {
+        details.mode = 0755
+    } else {
+        details.mode = 0644
+    }
+}
+
+tasks.register('universalZip', Zip) {
+    group = 'distribution'
+    description = 'Универсальный zip-архив дистрибутива с исполняемым EnderChest.sh.'
+    dependsOn tasks.named('dist')
+    archiveFileName = "EnderChest-${project.version}-universal.zip"
+    destinationDirectory = layout.buildDirectory.dir('dist')
+    from(layout.buildDirectory.dir('dist/EnderChest')) {
+        into 'EnderChest'
+    }
+    eachFile archivePermissions
+}
+
+tasks.register('universalTar', Tar) {
+    group = 'distribution'
+    description = 'Универсальный tar.gz дистрибутива: сохраняет права на Linux и macOS.'
+    dependsOn tasks.named('dist')
+    archiveFileName = "EnderChest-${project.version}-universal.tar.gz"
+    destinationDirectory = layout.buildDirectory.dir('dist')
+    compression = Compression.GZIP
+    from(layout.buildDirectory.dir('dist/EnderChest')) {
+        into 'EnderChest'
+    }
+    eachFile archivePermissions
+}
+
 tasks.named('build') {
-    dependsOn tasks.named('dist'), tasks.named('javadocHtml')
+    dependsOn tasks.named('dist'), tasks.named('universalZip'), tasks.named('universalTar'),
+            tasks.named('javadocHtml')
 }
